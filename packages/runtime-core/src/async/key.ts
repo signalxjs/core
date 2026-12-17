@@ -192,7 +192,7 @@ export interface KeyWarnFlags {
  * - non-finite number ⇒ throw (NaN/±Infinity JSON to `null` — identity collision)
  * - `-0` ⇒ warn (canonicalizes to `0`)
  */
-export function resolveKeyResult(raw: KeyValue | Falsy, warns?: KeyWarnFlags): string | null {
+export function resolveKeyResult(raw: KeyValue | Falsy | readonly unknown[], warns?: KeyWarnFlags): string | null {
     if (raw === null || raw === undefined || raw === false) return null;
 
     if (raw === '') {
