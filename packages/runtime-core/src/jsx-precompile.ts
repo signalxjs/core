@@ -27,8 +27,6 @@ import {
     normalizeChild,
     normalizeChildren,
     Template,
-    type JSXChild,
-    type JSXChildren,
     type VNode,
 } from './jsx-runtime.js';
 import { escapeHtml, renderAttr } from './utils/html.js';
@@ -53,8 +51,12 @@ export const jsxVoidElements = 'area base br col embed hr img input link meta pa
  */
 export const jsxRuntimeAttributes = 'ref model model: modelModifiers use: client:';
 
-/** Markup with child vnodes between its strings: `strings.length === slots.length + 1`. */
-export function jsxTemplate(strings: string[], slots: JSXChild[]): VNode {
+/**
+ * Markup with child vnodes between its strings: `strings.length === slots.length + 1`.
+ * The slots are `any`: a compiler passes each child as it is written (a vnode
+ * array, a component, `null`), as it passes an element's `children` prop.
+ */
+export function jsxTemplate(strings: string[], slots: any[]): VNode {
     return {
         type: Template,
         props: EMPTY_PROPS,
@@ -100,7 +102,7 @@ export function jsxAttr(name: string, value: any): string {
  * element's `children` prop (`true`, `false`, `null` and `undefined` as
  * nothing, an array as its items).
  */
-export function jsxSoleChild(value: JSXChildren): VNode {
+export function jsxSoleChild(value: any): VNode {
     return {
         type: Fragment,
         props: EMPTY_PROPS,
