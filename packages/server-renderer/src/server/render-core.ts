@@ -54,35 +54,12 @@ import type { SSRContext, SSRErrorInfo } from './context';
 import type { ResolvedBoundary, SSRBoundaryRecord } from '../boundary';
 import { generateAppendScript } from './streaming';
 import { serializeBoundaryProps, getTypeHandlers } from './serialize';
+// `#escape-html`: this package's `escape-html.ts`, or in a Velt build `escape-html.velt.ts`
+// (package.json `imports`). Re-exported: `head.ts` and users import it from here.
+import { escapeHtml } from '#escape-html';
+export { escapeHtml };
 
 // ============= HTML Utilities =============
-
-const escapeRE = /[&<>"']/;
-
-export function escapeHtml(s: string): string {
-    // Fast path: most strings contain nothing to escape — return the input
-    // without allocating.
-    const match = escapeRE.exec(s);
-    if (!match) return s;
-
-    let html = '';
-    let lastIndex = 0;
-    let escaped: string;
-    for (let i = match.index; i < s.length; i++) {
-        switch (s.charCodeAt(i)) {
-            case 38: escaped = '&amp;'; break;
-            case 60: escaped = '&lt;'; break;
-            case 62: escaped = '&gt;'; break;
-            case 34: escaped = '&quot;'; break;
-            case 39: escaped = '&#39;'; break;
-            default: continue;
-        }
-        if (lastIndex !== i) html += s.slice(lastIndex, i);
-        html += escaped;
-        lastIndex = i + 1;
-    }
-    return lastIndex === s.length ? html : html + s.slice(lastIndex);
-}
 
 /**
  * Cache for camelCase → kebab-case conversions (same properties repeat across
