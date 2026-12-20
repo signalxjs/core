@@ -46,10 +46,12 @@ export const jsxVoidElements = 'area base br col embed hr img input link meta pa
 
 /**
  * Attributes that need the runtime (a `ref`, a two-way model, `use:` and
- * `client:` directives); an element with one is not precompiled and goes
- * through `jsx()`. A name ending in `:` is a prefix.
+ * `client:` directives, and `slot`: a component routes a child to a named
+ * slot by its `props.slot` (`namedSlotFor`), which a template does not
+ * carry); an element with one is not precompiled and goes through `jsx()`.
+ * A name ending in `:` is a prefix.
  */
-export const jsxRuntimeAttributes = 'ref model model: modelModifiers use: client:';
+export const jsxRuntimeAttributes = 'ref model model: modelModifiers use: client: slot';
 
 /**
  * Markup with child vnodes between its strings: `strings.length === slots.length + 1`.

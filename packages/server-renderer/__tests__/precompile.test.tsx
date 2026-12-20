@@ -47,7 +47,7 @@ describe('SSR precompile exports', () => {
         expect(jsxTextSeparator).toBe('<!--t-->');
         expect(jsxSoleEmpty).toBe('');
         expect(jsxVoidElements.split(' ')).toContain('param');
-        expect(jsxRuntimeAttributes.split(' ')).toEqual(['ref', 'model', 'model:', 'modelModifiers', 'use:', 'client:']);
+        expect(jsxRuntimeAttributes.split(' ')).toEqual(['ref', 'model', 'model:', 'modelModifiers', 'use:', 'client:', 'slot']);
     });
 
     it('a table row: dynamic attributes and text, no slots', async () => {
@@ -123,6 +123,19 @@ describe('SSR precompile exports', () => {
         await expectSame(<ul>{none}</ul>, jsxTemplate(['<ul>', '</ul>'], [jsxSoleChild(none)]));
         await expectSame(<p>{null}</p>, jsxTemplateString(`<p>${jsxSoleEmpty}</p>`));
         await expectSame(<p>{true}</p>, jsxTemplateString('<p></p>'));
+    });
+
+    it('a child with a slot attribute stays a jsx() vnode: its component routes it by props.slot', async () => {
+        const Named = component((ctx) => () => (
+            <section><header>{(ctx.slots as any).head?.()}</header>{ctx.slots.default?.()}</section>
+        ));
+        const html = await renderToString(<Named><b slot="head">h</b><p>body</p></Named>);
+        expect(html).toBe('<section><header><b slot="head">h</b></header><p>body</p></section><!--$c:1-->');
+        // Written as a template, the child has no props.slot left and lands in the default slot.
+        const templated = await renderToString(jsx(Named, {
+            children: [jsxTemplateString('<b slot="head">h</b>'), jsx('p', { children: 'body' })]
+        }));
+        expect(templated).not.toBe(html);
     });
 
     it('a template inside a component and a component inside a template (generator walk)', async () => {
