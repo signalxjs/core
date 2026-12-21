@@ -1136,7 +1136,7 @@ function* renderNode(
             let renderFn = setup(componentCtx);
 
             // Support legacy async setup — suspend if it returns a promise
-            if (renderFn && typeof (renderFn as any).then === 'function') {
+            if (renderFn && typeof renderFn !== 'function' && typeof (renderFn as any).then === 'function') {
                 renderFn = (yield { p: renderFn as Promise<any> }) as any;
             }
 
