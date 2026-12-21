@@ -7,6 +7,7 @@
     "types": "./dist/index.d.ts",
     "exports": {
         ".": {
+            "velt": "./src/velt.ts",
             "types": "./dist/index.d.ts",
             "development": "./dist/index.js",
             "production": "./dist/index.prod.js",
