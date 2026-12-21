@@ -62,8 +62,13 @@ export class SsrWriter {
     }
 }
 
-/** A component's SSR writer: writes the component's HTML, or returns false before writing. */
-export type ComponentWriter = (props: Record<string, any>, w: SsrWriter) => boolean;
+/**
+ * A component's SSR writer: writes the component's HTML, or returns false before
+ * writing. `w` is an `SsrWriter`. It is typed `any` so that this is exactly the
+ * type of `ComponentFactory.__ssr`: in Velt builds a function value converts
+ * only to its own function type.
+ */
+export type ComponentWriter = (props: Record<string, any>, w: any) => boolean;
 
 /** Attach `writer` to `component` (and install the walk's writer hook, once). */
 export function ssrWriter(component: any, writer: ComponentWriter): void {
