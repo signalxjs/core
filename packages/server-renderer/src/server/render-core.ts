@@ -1120,12 +1120,13 @@ function* renderNode(
         let handed: WriterHandback | undefined;
         if (componentWriterHook !== null && (vnode.type as any).__ssr !== undefined) {
             const outcome = componentWriterHook(vnode, id, ctx, parentCtx, appContext, buf, state);
-            if (outcome === true) {
+            if (typeof outcome !== 'boolean') {
+                handed = outcome;
+            } else if (outcome) {
                 ctx.popComponent();
                 if (state.len >= state.threshold) yield FLUSH;
                 return;
             }
-            if (outcome !== false) handed = outcome;
         }
 
         // Plugin hook: resolveBoundary (rfc-ssr-platform §1.3) — the one
