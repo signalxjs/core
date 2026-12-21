@@ -5,7 +5,7 @@
  * render on the server only, use these alone.
  */
 
-import type { SSRPlugin, ResolvedBoundary, SSRContext } from '@sigx/server-renderer';
+import type { SSRPlugin, ResolvedBoundary, SSRContext } from '@sigx/server-renderer/server';
 import { serializeBoundaryProps, getTypeHandlers } from '@sigx/server-renderer/server';
 import type { VNode, ComponentSetupContext } from 'sigx';
 import { signal } from 'sigx';

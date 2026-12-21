@@ -2,7 +2,8 @@
  * The islands and resume packs' Velt entries (`src/velt.ts`, the `"velt"`
  * export condition) load the packs' server half only: nothing in their import
  * closure, type imports included, comes from a client half
- * (`@sigx/server-renderer/client`, a pack's `client/` directory). A Velt build
+ * (`@sigx/server-renderer/client`, or its root entry, which re-exports it;
+ * a pack's `client/` directory). A Velt build
  * compiles every module it reaches, so one such import brings the browser
  * runtime into a server build.
  */
@@ -48,7 +49,7 @@ function clientImports(entry: string): string[] {
                 } else {
                     stack.push(target);
                 }
-            } else if (spec.includes('/client')) {
+            } else if (spec.includes('/client') || spec === '@sigx/server-renderer') {
                 offenders.push(`${file} -> ${spec}`);
             }
         }

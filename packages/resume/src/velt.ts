@@ -4,7 +4,7 @@
  * half (the loader, the upgrade) is browser code.
  */
 
-import type { SSRPlugin } from '@sigx/server-renderer';
+import type { SSRPlugin } from '@sigx/server-renderer/server';
 import type { ResumePluginOptions } from './types';
 import { resumeServerHooks, PLUGIN_NAME } from './server/plugin-server';
 

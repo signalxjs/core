@@ -4,7 +4,7 @@
  * client half (the hydration runtime) is browser code.
  */
 
-import type { SSRPlugin } from '@sigx/server-renderer';
+import type { SSRPlugin } from '@sigx/server-renderer/server';
 import { islandsServerHooks, PLUGIN_NAME, type IslandsPluginOptions } from './server/plugin-server';
 
 export type { IslandsPluginOptions, IslandsManifestV2, IslandManifestEntry } from './server/plugin-server';
