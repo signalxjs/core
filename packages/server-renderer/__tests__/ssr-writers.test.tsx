@@ -1,0 +1,221 @@
+/**
+ * SSR writers (Velt builds' `writers.ts`): a component with a writer renders
+ * the bytes sigx's walk renders, and plugins that hook into components see
+ * what they see on the walk: a component a declaring plugin claims takes the
+ * walk; a plugin without `claims` has its hooks run around the writer in the
+ * walk's order. The module is plain TS, so it runs here under Node too.
+ */
+
+import { describe, it, expect } from 'vitest';
+import { component, jsx, Fragment } from 'sigx';
+import { createSSR } from '../src/index';
+import type { SSRPlugin } from '../src/plugin';
+import { escapeHtml } from '../src/server/render-core';
+import {
+    ssrWriter,
+    removeSsrWriter,
+    renderFallback,
+    writeChild,
+    type SsrWriter
+} from '../src/server/writers';
+
+type ItemProps = { label: string };
+
+const Item = component<ItemProps>((ctx) => () => <li class="item">{ctx.props.label}</li>, { name: 'Item' });
+const List = component<{ items: string[] }>(
+    (ctx) => () => <ul class="list">{ctx.props.items.map((l) => <Item label={l} />)}</ul>,
+    { name: 'List' }
+);
+const Box = component<{ title: string; children?: any }>(
+    (ctx) => () => <section><h2>{ctx.props.title}</h2>{ctx.slots.default?.()}</section>,
+    { name: 'Box' }
+);
+
+function itemW(p: ItemProps, w: SsrWriter): void {
+    w.write('<li class="item">' + escapeHtml(p.label) + '</li>');
+}
+
+function attach(): void {
+    ssrWriter(Item, (p, w) => {
+        itemW(p as ItemProps, w);
+        return true;
+    });
+    ssrWriter(List, (p, w) => {
+        w.write('<ul class="list">');
+        for (const l of p.items as string[]) writeChild(w, Item, { label: l }, itemW);
+        w.write('</ul>');
+        return true;
+    });
+    ssrWriter(Box, (p, w) => {
+        // A render-prop child is a shape this writer leaves to sigx.
+        if (typeof p.children === 'function') return false;
+        w.write('<section><h2>' + escapeHtml(p.title) + '</h2>');
+        if (p.children != null) renderFallback(jsx(Fragment, { children: p.children }), w);
+        w.write('</section>');
+        return true;
+    });
+}
+
+function detach(): void {
+    removeSsrWriter(Item);
+    removeSsrWriter(List);
+    removeSsrWriter(Box);
+}
+
+function page(): any {
+    return (
+        <main>
+            <List items={['a&b', '<c>', 'd']} />
+            <Box title="t&t">
+                <p>inside</p>
+                <Item label="slotted" />
+            </Box>
+            <Box title="fn">{() => <b>render prop</b>}</Box>
+            <Item label="last" />
+        </main>
+    );
+}
+
+/** The page's HTML with the writers attached and without, and each run's hook log. */
+async function both(plugins: () => SSRPlugin[], tree: () => any = page) {
+    const log: string[] = [];
+    attach();
+    const fast = await createSSR({ plugins: plugins() }).render(tree());
+    const fastLog = log.splice(0);
+    detach();
+    const walk = await createSSR({ plugins: plugins() }).render(tree());
+    return { fast, walk, fastLog, walkLog: log.splice(0) };
+}
+
+/** A plugin with all three component hooks that logs each call into `log`. */
+function probe(log: string[], name: string, extra: Partial<NonNullable<SSRPlugin['server']>> = {}): SSRPlugin {
+    return {
+        name,
+        server: {
+            resolveBoundary(vnode, ctx) {
+                log.push(`R ${name} ${(vnode.type as any).__name} ${ctx.currentComponentId()}`);
+                return undefined;
+            },
+            transformComponentContext(ctx, vnode) {
+                log.push(`T ${name} ${(vnode.type as any).__name} ${ctx.currentComponentId()}`);
+            },
+            afterRenderComponent(id, vnode) {
+                log.push(`A ${name} ${(vnode.type as any).__name} ${id}`);
+                return `<!--${name}:${id}-->`;
+            },
+            ...extra
+        }
+    };
+}
+
+describe('SSR writers', () => {
+    it('render the bytes of the walk', async () => {
+        const { fast, walk } = await both(() => []);
+        expect(fast).toBe(walk);
+        expect(fast).toContain('<li class="item">a&amp;b</li>');
+    });
+
+    it('a plugin without claims sees every component, in the order of the walk', async () => {
+        const log: string[] = [];
+        const run = async (withWriters: boolean) => {
+            if (withWriters) attach(); else detach();
+            const html = await createSSR({ plugins: [probe(log, 'p')] }).render(page());
+            return { html, log: log.splice(0) };
+        };
+        const fast = await run(true);
+        const walk = await run(false);
+        expect(fast.html).toBe(walk.html);
+        expect(fast.log).toEqual(walk.log);
+        expect(fast.html).toContain('<!--p:');
+        detach();
+    });
+
+    it('a declaring plugin is called only for what it claims; claimed components take the walk', async () => {
+        const log: string[] = [];
+        const claimsBox = (): SSRPlugin => probe(log, 'c', {
+            claims: { component: (type: any) => type === Box }
+        });
+        const run = async (withWriters: boolean) => {
+            if (withWriters) attach(); else detach();
+            const html = await createSSR({ plugins: [claimsBox()] }).render(page());
+            return { html, log: log.splice(0) };
+        };
+        const fast = await run(true);
+        const walk = await run(false);
+        // On the walk the plugin's hooks see every component; with writers only
+        // the claimed ones (Box) and what renders through the walk (host and
+        // slot content is not a component; the slotted Item is under Box).
+        expect(walk.log.some((l) => l.includes(' List '))).toBe(true);
+        expect(fast.log.some((l) => l.includes(' List '))).toBe(false);
+        expect(fast.log.filter((l) => l.includes(' Box '))).toEqual(walk.log.filter((l) => l.includes(' Box ')));
+        // The plugin appends a comment for every component it sees, so the bytes
+        // differ exactly there; without those comments they are the same.
+        const strip = (s: string) => s.replace(/<!--c:\d+-->/g, '');
+        expect(strip(fast.html)).toBe(strip(walk.html));
+        detach();
+    });
+
+    it('a claim by call-site props sends that call site to the walk', async () => {
+        const log: string[] = [];
+        const tree = () => <div><Item label="x" /><Item label="y" data-claim="1" /></div>;
+        const plugin = (): SSRPlugin => probe(log, 'k', {
+            claims: { callSite: (props) => props['data-claim'] !== undefined },
+            afterRenderComponent: (id, vnode) => {
+                log.push(`A k ${(vnode.type as any).__name} ${id}`);
+            }
+        });
+        attach();
+        const fast = await createSSR({ plugins: [plugin()] }).render(tree());
+        const fastLog = log.splice(0);
+        detach();
+        const walk = await createSSR({ plugins: [plugin()] }).render(tree());
+        expect(fast).toBe(walk);
+        expect(fastLog).toEqual(['R k Item 2', 'T k Item 2', 'A k Item 2']);
+    });
+
+    it('a transform that replaces the props hands the component to the walk once', async () => {
+        const log: string[] = [];
+        const swap = (): SSRPlugin => probe(log, 's', {
+            transformComponentContext(ctx, vnode, componentCtx) {
+                log.push(`T s ${(vnode.type as any).__name} ${ctx.currentComponentId()}`);
+                if ((vnode.type as any) !== Item) return;
+                const label = (componentCtx.props as any).label + '!';
+                return { ...componentCtx, props: { label } } as any;
+            }
+        });
+        const { fast, walk } = await (async () => {
+            attach();
+            const f = await createSSR({ plugins: [swap()] }).render(page());
+            const fl = log.splice(0);
+            detach();
+            const wk = await createSSR({ plugins: [swap()] }).render(page());
+            expect(fl).toEqual(log.splice(0));
+            return { fast: f, walk: wk };
+        })();
+        expect(fast).toBe(walk);
+        expect(fast).toContain('<li class="item">last!</li>');
+    });
+
+    it('a boundary resolved around a writer is recorded once, as on the walk', async () => {
+        const log: string[] = [];
+        const skip = (): SSRPlugin => probe(log, 'b', {
+            resolveBoundary(vnode, ctx) {
+                log.push(`R b ${(vnode.type as any).__name} ${ctx.currentComponentId()}`);
+                return (vnode.type as any) === List ? { flush: 'skip', hydrate: 'load' } : undefined;
+            }
+        });
+        attach();
+        const fast = await createSSR({ plugins: [skip()] }).render(page());
+        const fastLog = log.splice(0);
+        detach();
+        const walk = await createSSR({ plugins: [skip()] }).render(page());
+        expect(fast).toBe(walk);
+        expect(fastLog).toEqual(log.splice(0));
+        expect(fast).toMatch(/<div data-boundary="(\d+)" style="display:contents;"><\/div><!--\$c:\1-->/);
+    });
+
+    it('a declining writer renders through the walk with the id it has', async () => {
+        const { fast, walk } = await both(() => [], () => <Box title="x">{() => <b>rp</b>}</Box>);
+        expect(fast).toBe(walk);
+    });
+});

@@ -51,6 +51,7 @@ import {
 } from 'sigx/internals';
 export { parseStringStyle };
 import type { SSRContext, SSRErrorInfo } from './context';
+import type { SSRPlugin } from '../plugin';
 import type { ResolvedBoundary, SSRBoundaryRecord } from '../boundary';
 import { generateAppendScript } from './streaming';
 import { serializeBoundaryProps, getTypeHandlers } from './serialize';
@@ -168,11 +169,75 @@ function mergeSSRStyles(elementStyle: any, directiveStyle: any): Record<string, 
 
 // ============= Shared walk helpers =============
 
-interface ComponentRenderState {
+/**
+ * @internal What Velt builds' writer hook (`writers.ts`) hands back to the walk when it consulted
+ * the plugins but doesn't write the component: the boundary decision (the walk skips its own
+ * `resolveBoundary` consult), and the setup context when it built one (the walk skips
+ * `createComponentState`, so no `transformComponentContext` hook runs twice).
+ */
+export interface WriterHandback {
+    boundary: ResolvedBoundary | undefined;
+    state: ComponentRenderState | undefined;
+}
+
+/**
+ * @internal The hook that renders a component with an SSR writer (`__ssr`): true when it wrote
+ * the component (its trailing marker included), false when it declined without consulting any
+ * plugin, or a handback (above).
+ */
+export type ComponentWriterHook = (
+    vnode: VNode,
+    id: number,
+    ctx: SSRContext,
+    parentCtx: ComponentSetupContext | null,
+    appContext: AppContext | null,
+    buf: string[],
+    state: RenderBufState
+) => boolean | WriterHandback;
+
+/** Installed only by Velt builds (`writers.ts`, through the `"velt"` export condition). */
+let componentWriterHook: ComponentWriterHook | null = null;
+
+/** @internal Install the writer hook (Velt builds' `ssrWriter` does, once). */
+export function setComponentWriterHook(hook: ComponentWriterHook): void {
+    componentWriterHook = hook;
+}
+
+/**
+ * @internal Render `element` through the walk into a writer's buffer, synchronously (Velt builds'
+ * `renderFallback`). Flush hints are dropped: the writer's caller checks the threshold after the
+ * component. Throws if the subtree suspends (async setup, `lazy`, a blocking `useData`).
+ */
+export function renderNodeSync(
+    element: JSXElement,
+    ctx: SSRContext,
+    parentCtx: ComponentSetupContext | null,
+    appContext: AppContext | null,
+    buf: string[],
+    state: RenderBufState
+): void {
+    const g = renderNode(element, ctx, parentCtx, appContext, buf, state);
+    let r = g.next();
+    while (!r.done) {
+        if (r.value !== FLUSH) {
+            throw new Error('[sigx] a component rendered by an SSR writer has a child that suspends');
+        }
+        r = g.next();
+    }
+}
+
+/** @internal What `createComponentState` built (exported for Velt builds' writer hook). */
+export interface ComponentRenderState {
     componentName: string;
     id: number;
     ssrLoads: Promise<void>[];
     componentCtx: ComponentSetupContext;
+    /**
+     * The context's `props` and `slots` are the ones built here: no
+     * `transformComponentContext` hook replaced them (a writer reads the
+     * vnode's props, so it may only stand in for setup when this holds).
+     */
+    ownPropsKept: boolean;
 }
 
 /**
@@ -182,12 +247,15 @@ interface ComponentRenderState {
  *
  * Pairs with ctx.popComponent() — the caller owns the pop.
  */
-function createComponentState(
+export function createComponentState(
     vnode: VNode,
     ctx: SSRContext,
     parentCtx: ComponentSetupContext | null,
     appContext: AppContext | null,
-    id: number
+    id: number,
+    // The plugins whose transformComponentContext runs: all of the request's,
+    // except where Velt builds' writer hook narrows it (writers.ts).
+    plugins: SSRPlugin[] | undefined = ctx._plugins
 ): ComponentRenderState {
     const componentName = (vnode.type as any).__name || 'Anonymous';
     const allProps = vnode.props || {};
@@ -314,8 +382,9 @@ function createComponentState(
 
     // Plugin hook: transformComponentContext
     // Allows plugins (e.g., islands) to swap signal fn, filter props, set up tracking, etc.
-    if (ctx._plugins) {
-        for (const plugin of ctx._plugins) {
+    const builtProps = componentCtxInit.props;
+    if (plugins) {
+        for (const plugin of plugins) {
             const transformed = plugin.server?.transformComponentContext?.(ctx, vnode, componentCtx);
             if (transformed) {
                 componentCtx = transformed;
@@ -339,7 +408,8 @@ function createComponentState(
         provideAppContext(componentCtx, appContext);
     }
 
-    return { componentName, id, ssrLoads, componentCtx };
+    const ownPropsKept = componentCtx.props === builtProps && componentCtx.slots === slots;
+    return { componentName, id, ssrLoads, componentCtx, ownPropsKept };
 }
 
 /**
@@ -732,7 +802,7 @@ const FLUSH = Symbol('flush');
 /** A suspension: the driver awaits `p` and resumes the walk with the result. */
 type Suspend = { p: Promise<unknown> } | typeof FLUSH;
 
-interface RenderBufState {
+export interface RenderBufState {
     /** Characters accumulated in the buffer since the last flush */
     len: number;
     /** Flush-hint threshold (Infinity in string mode: never hint) */
@@ -1041,10 +1111,27 @@ function* renderNode(
         const id = ctx.nextId();
         ctx.pushComponent(id);
 
+        // Velt builds only (`componentWriterHook` is null otherwise): a
+        // component with an SSR writer may be written by it. The hook either
+        // writes the component (marker included), declines before consulting
+        // any plugin, or hands back what it consulted: the boundary decision
+        // and possibly the setup context it built, which the walk then uses
+        // instead of consulting and building them again.
+        let handed: WriterHandback | undefined;
+        if (componentWriterHook !== null && (vnode.type as any).__ssr !== undefined) {
+            const outcome = componentWriterHook(vnode, id, ctx, parentCtx, appContext, buf, state);
+            if (outcome === true) {
+                ctx.popComponent();
+                if (state.len >= state.threshold) yield FLUSH;
+                return;
+            }
+            if (outcome !== false) handed = outcome;
+        }
+
         // Plugin hook: resolveBoundary (rfc-ssr-platform §1.3) — the one
         // pre-setup boundary decision. First plugin to return wins.
-        let boundary: ResolvedBoundary | undefined;
-        if (ctx._plugins) {
+        let boundary: ResolvedBoundary | undefined = handed ? handed.boundary : undefined;
+        if (ctx._plugins && !handed) {
             for (const plugin of ctx._plugins) {
                 const resolved = plugin.server?.resolveBoundary?.(vnode, ctx);
                 if (resolved) {
@@ -1114,7 +1201,8 @@ function* renderNode(
         }
 
         const setup = vnode.type.__setup;
-        const { componentName, ssrLoads, componentCtx } = createComponentState(vnode, ctx, parentCtx, appContext, id);
+        const { componentName, ssrLoads, componentCtx } =
+            handed?.state ?? createComponentState(vnode, ctx, parentCtx, appContext, id);
 
         // Rewind marks for a possible errorScope fallback (consulted only
         // when a scope catches below).

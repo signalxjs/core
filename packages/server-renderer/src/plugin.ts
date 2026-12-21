@@ -19,6 +19,17 @@ import type { ResolvedBoundary } from './boundary';
  * hydration, resumability, streaming Defer boundaries, progressive enhancement, etc.)
  * are implemented as plugins that hook into the lifecycle below.
  */
+/**
+ * The components a plugin's component hooks act on (`SSRPlugin.server.claims`):
+ * a component is claimed when either test says so.
+ */
+export interface SSRComponentClaims {
+    /** By the component's type (a stamp on its factory). */
+    component?(type: any): boolean;
+    /** By the props at the component's call site (a directive). */
+    callSite?(props: Record<string, any>): boolean;
+}
+
 export interface SSRPlugin {
     /** Unique plugin name */
     name: string;
@@ -98,6 +109,25 @@ export interface SSRPlugin {
             html: string,
             ctx: SSRContext
         ): string | void;
+
+        /**
+         * Which components this plugin's component hooks (`resolveBoundary`,
+         * `transformComponentContext`, `afterRenderComponent`) act on. Optional:
+         * without it, the hooks see every component.
+         *
+         * Read only by Velt builds, for components with an SSR writer
+         * (`ssrWriter`): a component this plugin claims renders through sigx's
+         * own path, so the hooks run as usual. For a component that no
+         * declaring plugin claims, the writer runs and the declaring plugins'
+         * hooks are not called. The hooks themselves should still return early
+         * for components they don't act on. A claim that is too broad costs
+         * speed. A claim that is too narrow means the plugin is not called for
+         * a component it acts on, so claim every component the hooks change.
+         *
+         * @example Resume: `{ component: (type) => !!(type as any).__resumeId }`
+         * @example Islands: `{ callSite: (props) => getHydrationDirective(props) !== null }`
+         */
+        claims?: SSRComponentClaims;
 
         /**
          * Called after a core-managed async component resolves its deferred render.

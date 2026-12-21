@@ -126,6 +126,12 @@ export function resumePlugin(options?: ResumePluginOptions): SSRPack {
         },
 
         server: {
+            // The component hooks act on resumable components only: types
+            // stamped with __resumeId (Velt builds' SSR writers read this).
+            claims: {
+                component: (type: any) => !!(type as ResumeStamps).__resumeId
+            },
+
             setup(ctx: SSRContext) {
                 ctx.setPluginData<ResumePluginData>(PLUGIN_NAME, {
                     signalMaps: new Map(),

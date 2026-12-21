@@ -13,6 +13,7 @@
             "import": "./dist/index.js"
         },
         "./server": {
+            "velt": "./src/server/velt.ts",
             "types": "./dist/server/index.d.ts",
             "development": "./dist/server/index.js",
             "production": "./dist/server/index.prod.js",
