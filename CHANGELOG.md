@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   components it acts on (`claims`); the others then keep their writer.
   Without `claims` the hooks run for every component, as before. Node builds
   don't load the module and never read `claims`.
+- **`@sigx/ssr-islands`, `@sigx/resume`: a `"velt"` export condition (#771).**
+  A Velt build gets each pack's server half without its client half, which it
+  can't compile. Every other build resolves the same entry as before.
 
 ## [1.0.2] — 2026-12-18
 
