@@ -382,10 +382,10 @@ export function createComponentState(
 
     // Plugin hook: transformComponentContext
     // Allows plugins (e.g., islands) to swap signal fn, filter props, set up tracking, etc.
-    // Read back from the context, not from its initializer: in a Velt build the cast above may
-    // convert the object, and only two reads of the same context compare equal.
-    const builtProps = componentCtx.props;
-    const builtSlots = componentCtx.slots;
+    // Compared as `any` below: in a Velt build a read through the declared type may convert the
+    // value, and two converted reads of one object are not the same object.
+    const builtProps = (componentCtx as any).props;
+    const builtSlots = (componentCtx as any).slots;
     if (plugins) {
         for (const plugin of plugins) {
             const transformed = plugin.server?.transformComponentContext?.(ctx, vnode, componentCtx);
@@ -411,7 +411,7 @@ export function createComponentState(
         provideAppContext(componentCtx, appContext);
     }
 
-    const ownPropsKept = componentCtx.props === builtProps && componentCtx.slots === builtSlots;
+    const ownPropsKept = (componentCtx as any).props === builtProps && (componentCtx as any).slots === builtSlots;
     return { componentName, id, ssrLoads, componentCtx, ownPropsKept };
 }
 
