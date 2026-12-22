@@ -31,7 +31,7 @@
  *   was consulted and built.
  */
 
-import type { ComponentSetupContext, AppContext, JSXElement, VNode } from 'sigx';
+import type { ComponentFactory, ComponentSetupContext, AppContext, JSXElement, VNode } from 'sigx';
 import { jsx } from 'sigx';
 import type { SSRContext } from './context';
 import type { SSRPlugin } from '../plugin';
@@ -64,11 +64,12 @@ export class SsrWriter {
 
 /**
  * A component's SSR writer: writes the component's HTML, or returns false before
- * writing. `w` is an `SsrWriter`. It is typed `any` so that this is exactly the
- * type of `ComponentFactory.__ssr`: in Velt builds a function value converts
- * only to its own function type.
+ * writing. `w` is an `SsrWriter`. It is the type of `ComponentFactory.__ssr`
+ * itself, not a copy of it: Velt infers what a function type written without
+ * `throws` throws for each place it is written, and a writer that can throw then
+ * couldn't be stored in a field typed by another one (velt-lang/velt#5444).
  */
-export type ComponentWriter = (props: Record<string, any>, w: any) => boolean;
+export type ComponentWriter = NonNullable<ComponentFactory<any, any, any>['__ssr']>;
 
 /** Attach `writer` to `component` (and install the walk's writer hook, once). */
 export function ssrWriter(component: any, writer: ComponentWriter): void {
