@@ -155,6 +155,57 @@ describe('SSR writers', () => {
         detach();
     });
 
+    it('writeChild writes a child no plugin claims, without its setup or vnode', async () => {
+        const setups: string[] = [];
+        const asked: any[] = [];
+        const Leaf = component<ItemProps>((ctx) => {
+            setups.push(ctx.props.label);
+            return () => <li class="item">{ctx.props.label}</li>;
+        }, { name: 'Leaf' });
+        const Rows = component<{ items: string[] }>(
+            (ctx) => () => <ul>{ctx.props.items.map((l) => <Leaf label={l} />)}</ul>,
+            { name: 'Rows' }
+        );
+        const render = async (claim: any) => {
+            // Leaf has no writer of its own: on the walk its setup runs.
+            ssrWriter(Rows, (p, w) => {
+                w.write('<ul>');
+                for (const l of p.items as string[]) writeChild(w, Leaf, { label: l }, itemW);
+                w.write('</ul>');
+                return true;
+            });
+            const plugin: SSRPlugin = {
+                name: 'claims',
+                server: {
+                    claims: { component: (type: any) => { asked.push(type); return type === claim; } },
+                    afterRenderComponent: () => {}
+                }
+            };
+            const html = await createSSR({ plugins: [plugin] }).render(<Rows items={['a', 'b', 'c']} />);
+            removeSsrWriter(Rows);
+            return { html, setups: setups.splice(0), asked: asked.splice(0) };
+        };
+        const free = await render(null);
+        expect(free.setups).toEqual([]);
+        // Each type is asked about once per request.
+        expect(free.asked).toEqual([Rows, Leaf]);
+        const claimed = await render(Leaf);
+        expect(claimed.setups).toEqual(['a', 'b', 'c']);
+        expect(claimed.html).toBe(free.html);
+    });
+
+    it('a plugin without claims that changes nothing keeps the writer', async () => {
+        let written = 0;
+        ssrWriter(Item, (p, w) => {
+            written++;
+            itemW(p as ItemProps, w);
+            return true;
+        });
+        await createSSR({ plugins: [probe([], 'p')] }).render(<div><Item label="x" /><Item label="y" /></div>);
+        detach();
+        expect(written).toBe(2);
+    });
+
     it('a claim by call-site props sends that call site to the walk', async () => {
         const log: string[] = [];
         const tree = () => <div><Item label="x" /><Item label="y" data-claim="1" /></div>;
