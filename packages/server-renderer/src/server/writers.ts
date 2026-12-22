@@ -93,9 +93,13 @@ export function renderFallback(element: JSXElement, w: SsrWriter): void {
 /**
  * Write a child component directly through `write`, with its id taken in
  * sigx's pre-order and its trailing marker. `write` must not decline. When a
- * plugin of the request hooks into components, the child goes through sigx's
- * walk as `jsx(type, props, key)` instead, so the plugins see it (it is still
- * written by its attached writer when nothing claims it).
+ * plugin claims the child's type, or a plugin without `claims` hooks into
+ * components, the child goes through sigx's walk as `jsx(type, props, key)`
+ * instead, so the plugins see it.
+ *
+ * Claims by call-site props are not asked: `props` are the child's own, with
+ * no plugin's directive among them. Render a call site that has one
+ * (`client:load`) with `renderFallback(jsx(…), w)`.
  */
 export function writeChild<P>(
     w: SsrWriter,
@@ -104,7 +108,8 @@ export function writeChild<P>(
     write: (props: P, w: SsrWriter) => void,
     key?: string
 ): void {
-    if (planFor(w.ctx).hooked) {
+    const p = planFor(w.ctx);
+    if (p.hooked && (p.undeclared.length > 0 || typeClaimed(p, type))) {
         renderFallback(jsx(type, props as any, key), w);
         return;
     }
@@ -125,6 +130,8 @@ class WriterPlan {
     undeclared: SSRPlugin[] = [];
     /** Some undeclared plugin has `transformComponentContext`. */
     transforms = false;
+    /** Whether a declaring plugin claims a component type (each type is asked about once). */
+    byType: Map<any, boolean> = new Map();
 }
 
 const NO_HOOKS = new WriterPlan();
@@ -151,11 +158,27 @@ function planFor(ctx: SSRContext): WriterPlan {
     return plan;
 }
 
-/** Does a declaring plugin claim this component? */
-function claimed(declared: SSRPlugin[], vnode: VNode): boolean {
-    for (const plugin of declared) {
+/** Does a declaring plugin claim components of this type? */
+function typeClaimed(p: WriterPlan, type: any): boolean {
+    const known = p.byType.get(type);
+    if (known !== undefined) return known;
+    let claims = false;
+    for (const plugin of p.declared) {
         const c = plugin.server!.claims!;
-        if (c.component && c.component(vnode.type)) return true;
+        if (c.component && c.component(type)) {
+            claims = true;
+            break;
+        }
+    }
+    p.byType.set(type, claims);
+    return claims;
+}
+
+/** Does a declaring plugin claim this component, by its type or its call site? */
+function claimed(p: WriterPlan, vnode: VNode): boolean {
+    if (typeClaimed(p, vnode.type)) return true;
+    for (const plugin of p.declared) {
+        const c = plugin.server!.claims!;
         if (c.callSite && c.callSite((vnode.props || {}) as Record<string, any>)) return true;
     }
     return false;
@@ -180,7 +203,7 @@ function writeComponent(
         w.write('<!--$c:' + id + '-->');
         return true;
     }
-    if (p.declared.length > 0 && claimed(p.declared, vnode)) return false;
+    if (p.declared.length > 0 && claimed(p, vnode)) return false;
     if (p.undeclared.length === 0) {
         if (!writer(props, w)) return false;
         w.write('<!--$c:' + id + '-->');

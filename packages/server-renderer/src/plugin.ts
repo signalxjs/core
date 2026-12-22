@@ -24,7 +24,7 @@ import type { ResolvedBoundary } from './boundary';
  * a component is claimed when either test says so.
  */
 export interface SSRComponentClaims {
-    /** By the component's type (a stamp on its factory). */
+    /** By the component's type (a stamp on its factory). Asked once per type and request. */
     component?(type: any): boolean;
     /** By the props at the component's call site (a directive). */
     callSite?(props: Record<string, any>): boolean;
