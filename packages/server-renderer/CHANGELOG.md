@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`SSRPlugin.server.claims`: the components a plugin's component hooks act
+  on (#770).** Optional: `component(type)` and `callSite(props)`. Read only by
+  Velt builds, where a component with an SSR writer (`ssrWriter`) writes its
+  HTML directly. A claimed component renders through the normal path, with its
+  hooks. A plugin without `claims` still sees every component.
+- **SSR writers for Velt builds (#770).** `ssrWriter`, `writeChild` and
+  `renderFallback`, exported by `@sigx/server-renderer/server` under the
+  `"velt"` condition only. Node builds don't load them.
+
 ## [1.0.2] - 2026-12-18
 
 ### Fixed

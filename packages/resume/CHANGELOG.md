@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The plugin declares its `claims` (#770):** component types stamped
+  `__resumeId`. Velt builds keep their SSR writers for every other component.
+
 ## [1.0.0] - 2026-09-18
 
 ### Added

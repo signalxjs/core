@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The plugin declares its `claims` (#770):** call sites with a `client:*`
+  directive. Velt builds keep their SSR writers for every other component.
+
 ## [1.0.0] - 2026-09-18
 
 ### Changed
