@@ -133,7 +133,11 @@ export default [
     // 13.81 KB (main was 13.78 KB).
     // 13.85 → 13.9 KB with #733: the hydration sweep of SSR nodes no client
     // vnode claims (see the client entry below); sat at 13.85 KB.
-    limit: '13.9 KB',
+    // 13.9 → 14.05 KB with #770: the walk's seam for Velt builds' SSR writers
+    // — the hook test after the component id, the hook's handed-back boundary
+    // and setup context, and whether a transform kept the context's props and
+    // slots; sat at 14.01 KB (14.03 KB with #771).
+    limit: '14.05 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*', 'node:stream'],
   },
   {
