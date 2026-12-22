@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`@sigx/server-renderer`: `SSRPlugin.server.claims` and SSR writers for Velt
+  builds (#770).** In a Velt build a component whose factory carries an SSR
+  writer (`ssrWriter`, exported under the `"velt"` condition of
+  `@sigx/server-renderer/server`) writes its HTML directly instead of going
+  through setup and vnodes. A plugin with component hooks can declare the
+  components it acts on (`claims`); the others then keep their writer.
+  Without `claims` the hooks run for every component, as before. Node builds
+  don't load the module and never read `claims`.
+
 ## [1.0.2] — 2026-12-18
 
 ### Fixed
