@@ -87,8 +87,11 @@ export default [
     // the same move. 14.3 → 14.35 KB with #716: `mountedKeys()` on
     // /internals (~10 B), the live-reader query the dev server-function HMR
     // helper decides in-place-vs-reload on — the blob's key list cannot
-    // answer it. Sat at exactly the limit before.
-    limit: '14.35 KB',
+    // answer it. Sat at exactly the limit before. 14.35 → 14.5 KB with #775:
+    // the render queue's runaway bound now exists in production too (~120 B:
+    // two counters, their limits and the console.error message), because a
+    // flush that never ends hangs the page.
+    limit: '14.5 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],

@@ -348,8 +348,8 @@ function mark(dep: Dep, bit: number): void {
  * An effect that writes its own dependency owes a re-run on EVERY run, and
  * draining those is synchronous, so unlike the dev-only guards this bound
  * must exist in production too: past it the notification is dropped, which
- * is what happened to every re-entrant notification before #739. Dev throws
- * instead. The value sits above the render queue's own per-flush limit
+ * is what happened to every re-entrant notification before #739, and
+ * reported with console.error. Dev throws instead. The value sits above the render queue's own per-flush limit
  * (runtime-core's MAX_JOB_REQUEUES, 100) so that, for renders, the queue's
  * error naming the job is the one a developer sees.
  */
@@ -495,6 +495,7 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
                     `depends on (directly or transitively).`
                 );
             }
+            console.error('[sigx] Render loop stopped: an effect keeps writing state it reads');
             return;
         }
         owedChain = chain;
