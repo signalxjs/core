@@ -763,17 +763,6 @@ function syncSubtreeWorker(
         return true;
     }
 
-    if (vnode.type === Template) {
-        const strings = vnode.strings!;
-        const slots = vnode.children;
-        for (let i = 0; i < slots.length; i++) {
-            emitTemplateString(strings[i], buf, state);
-            if (!syncSubtreeWorker(slots[i], appContext, buf, state)) return false;
-        }
-        emitTemplateString(strings[slots.length], buf, state);
-        return true;
-    }
-
     if (typeof vnode.type === 'string') {
         const tagName = vnode.type;
         const props = serializeOpenTagProps(vnode, appContext);
@@ -801,8 +790,28 @@ function syncSubtreeWorker(
         return true;
     }
 
+    // After the host elements, which are most of any tree
+    if (vnode.type === Template) return syncTemplate(vnode, appContext, buf, state);
+
     // Components (and anything unrecognized) need the full generator walk
     return false;
+}
+
+/** A precompiled `Template` of the sync fast path: its strings, and its slots between them. */
+function syncTemplate(
+    vnode: VNode,
+    appContext: AppContext | null,
+    buf: string[],
+    state: RenderBufState
+): boolean {
+    const strings = vnode.strings!;
+    const slots = vnode.children;
+    for (let i = 0; i < slots.length; i++) {
+        emitTemplateString(strings[i], buf, state);
+        if (!syncSubtreeWorker(slots[i], appContext, buf, state)) return false;
+    }
+    emitTemplateString(strings[slots.length], buf, state);
+    return true;
 }
 
 /**
