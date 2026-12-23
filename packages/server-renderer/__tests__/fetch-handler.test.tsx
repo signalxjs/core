@@ -149,6 +149,19 @@ describe('createFetchHandler — dispatch', () => {
         expect(body).toContain('<link rel="modulepreload" href="/route.js">');
     });
 
+    it('called with only a request, passes undefined as the platform', async () => {
+        const seen: unknown[] = [];
+        const handler = createFetchHandler({
+            template: (_url, _request, platform) => { seen.push(platform); return TEMPLATE; },
+            app: (_url, _request, platform) => { seen.push(platform); return (Page as any)({}); },
+            document: (_url, _request, platform) => { seen.push(platform); return {}; }
+        });
+        const res = await handler(new Request('http://test.local/'));
+        expect(res.status).toBe(200);
+        await res.text();
+        expect(seen).toEqual([undefined, undefined, undefined]);
+    });
+
     it('threads the platform argument verbatim into every callback', async () => {
         const platform = { env: { KV: 'binding' }, ctx: {} };
         const seen: unknown[] = [];
