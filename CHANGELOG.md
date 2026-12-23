@@ -30,7 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `sigx/jsx-runtime` and `@sigx/runtime-core/jsx-runtime`. The server renderer
   writes the resulting `Template` vnode with the same bytes as the `jsx()`
   tree. A `react-jsx` build (TypeScript, Vite, the browser) never calls them,
-  and client bundles tree-shake them away.
+  and client bundles tree-shake them away. `VNode['type']` gains
+  `typeof Template`, so code that lists every possible type exhaustively needs
+  that case too.
 - **`@sigx/server-renderer`: Velt builds escape HTML with Velt's native
   escaper (#766)**, selected by a `velt` condition in the `imports` of
   `@sigx/runtime-core`, which holds the escaper. Node, Vite and the published
@@ -53,13 +55,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   runaway guards existed only in dev, so two components whose renders each
   write state the other reads (or renders that keep creating new ones) blocked
   the page forever. Production now refuses the enqueue once one render has
-  been queued more than 128 times in a flush, or more than 100,000 renders
-  were queued while it ran. The loop ends, everything else in the queue still
-  renders, and one `console.error` per flush reports it; the looping
-  components show their last render. Dev still throws `Unbounded render
-  flush`, at lower limits. Observable change: a single production update that
-  re-renders more than 100,000 components stops there too, and the rest keep
-  their last render; dev already refused an update of that size.
+  been queued more than 128 times in a flush, or components created during the
+  flush were queued more than 100,000 times. The loop ends, everything else in
+  the queue still renders, and one `console.error` per flush reports it; the
+  looping components show their last render. One update may re-render any
+  number of components that already exist. Dev still throws `Unbounded render
+  flush` for these loops, at lower limits.
 - **`@sigx/runtime-core`: subscribing outside a component no longer warns
   (#780).** `Topic.subscribe`, `onTopicCreated`, `subscribeTopics` and a
   `transient` factory logged `onUnmounted called outside of component setup` in
@@ -74,9 +75,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   painted. A scheduler (render) effect notified during its own run now owes one
   re-run, queued after the run unwinds and drained before `render()` or the
   write returns. It still never re-enters mid-run (#18). A render that writes
-  its own dependency used to stop silently after one pass: in dev it now trips
-  the runaway guard (`Unbounded render flush`), and in production it stops
-  after 128 owed re-runs in a row, with a `console.error`, instead of looping. Plain effects (no
+  its own dependency used to stop silently after one pass: it now re-renders
+  until its state settles, or stops after 128 re-runs in a row, shows its last
+  render and reports one `console.error`, which names the component in dev. It
+  doesn't throw. Plain effects (no
   `scheduler`) keep dropping re-entrant notifications. Observable changes: an
   ancestor renders one extra time in these cases, and workarounds that
   re-render on mount "if the state moved on during the mount" are no longer
@@ -88,7 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   previously masked because its write was dropped mid-render. Handlers now see
   the element regain focus; code relying on `onFocus` NOT firing on that
   restore will see it fire once.
-
+- **`@sigx/server-renderer`: the type of an internal style merge states what it
+  returns (#790).** A string, `undefined` or `null` when an element and its
+  directives have at most one style between them. Types only; the emitted
+  JavaScript is byte-identical.
 - **`@sigx/resume`: a refresh of several boundaries builds the marker index
   once, not once per swap (#479).** Details in `packages/resume/CHANGELOG.md`.
 

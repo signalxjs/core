@@ -105,13 +105,73 @@ describe('re-entrant render notifications (#739)', () => {
         expect(parentRuns).toBe(2);
     });
 
-    it('a render that writes its own dependency still trips the runaway guard', () => {
-        const s = signal({ v: 0 });
-        const Loop = component(() => () => {
-            s.v++;
-            return jsx('div', { children: String(s.v) });
+    describe('dev: a render that writes its own dependency stops without throwing (it rendered in 1.0.2)', () => {
+        let error: ReturnType<typeof vi.spyOn>;
+        beforeEach(() => { error = vi.spyOn(console, 'error').mockImplementation(() => {}); });
+        afterEach(() => { vi.restoreAllMocks(); });
+
+        it('on its first render, naming the component once', () => {
+            const s = signal({ v: 0 });
+            let renders = 0;
+            const Loop = component(() => () => {
+                if (++renders < 1000) s.v++;
+                return jsx('div', { children: String(renders) });
+            }, { name: 'Loop' });
+            expect(() => render(jsx(Loop, {}), container)).not.toThrow();
+            expect(renders).toBeLessThan(200);
+            expect(container.textContent).toBe(String(renders));
+            expect(error).toHaveBeenCalledTimes(1);
+            expect(error.mock.calls[0][0]).toContain('<Loop>');
         });
-        expect(() => render(jsx(Loop, {}), container)).toThrow(/Unbounded render flush/);
+
+        it('on a later write, and the rest of the page renders', () => {
+            const s = signal({ go: 0, v: 0 });
+            let renders = 0;
+            const Loop = component(() => () => {
+                if (s.go && ++renders < 1000) s.v++;
+                return jsx('i', { children: String(s.v) });
+            });
+            const After = component(() => () => jsx('b', { children: String(s.go) }));
+            render(jsx('div', { children: [jsx(Loop, {}), jsx(After, {})] }), container);
+            expect(() => { s.go = 1; }).not.toThrow();
+            expect(renders).toBeLessThan(200);
+            expect(container.querySelector('b')!.textContent).toBe('1');
+            expect(error).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([100, 1000])('in %i existing components after one write', (count) => {
+            const s = signal({ go: 0 });
+            const Row = component(() => {
+                const own = signal({ v: 0 });
+                return () => {
+                    if (s.go) own.v++;
+                    return jsx('i', { children: String(own.v) });
+                };
+            });
+            const After = component(() => () => jsx('b', { children: String(s.go) }));
+            render(jsx('div', { children: [
+                ...Array.from({ length: count }, (_, i) => jsx(Row, {}, String(i))), jsx(After, {})
+            ] }), container);
+            expect(() => { s.go = 1; }).not.toThrow();
+            expect(container.querySelector('b')!.textContent).toBe('1');
+            expect(error).toHaveBeenCalledTimes(count);
+        });
+
+        it('through a child that is mounted anew each time and writes in setup', () => {
+            const s = signal({ v: 0 });
+            let renders = 0;
+            const Child = component(() => {
+                if (renders < 1000) s.v++;
+                return () => jsx('i', {});
+            });
+            const Parent = component(() => () => {
+                renders++;
+                return jsx('div', { 'data-v': s.v, children: jsx(Child, {}, String(renders)) });
+            });
+            expect(() => render(jsx(Parent, {}), container)).not.toThrow();
+            expect(renders).toBeLessThan(200);
+            expect(error).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('production: a render that writes its own dependency stops instead of hanging', () => {

@@ -463,9 +463,24 @@ describe('effect', () => {
                 expect(runs.count - first).toBeLessThan(200);
             });
 
-            it('dev: it throws instead', () => {
-                const { start } = selfWriting();
-                expect(start).toThrow(/Unbounded effect re-run/);
+            it('dev: it stops the same way and says so, without throwing', () => {
+                const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+                const { runs, start } = selfWriting();
+                expect(start).not.toThrow();
+                expect(runs.count).toBeGreaterThan(1);
+                expect(runs.count).toBeLessThan(200);
+                expect(error).toHaveBeenCalledTimes(1);
+                expect(error.mock.calls[0][0]).toMatch(/Render loop stopped: an effect .* writing reactive state it reads/);
+            });
+
+            it('the scheduler gets the job and nothing else', () => {
+                const args: unknown[][] = [];
+                const state = signal({ v: 0 });
+                effect(() => { if (state.v < 1) state.v++; }, {
+                    scheduler: (...a: unknown[]) => { args.push(a); }
+                });
+                expect(args).toHaveLength(1);
+                expect(args[0]).toHaveLength(1);
             });
 
             it('separate waves that each owe a re-run never add up to the bound', () => {

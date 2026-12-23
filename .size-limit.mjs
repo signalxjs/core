@@ -17,7 +17,11 @@ export default [
   {
     name: 'sigx (full framework)',
     path: 'packages/sigx/dist/sigx.prod.js',
-    limit: '20 KB',
+    // 20 → 20.1 KB with #775/#739's follow-up: the render loop bounds count
+    // only what can loop (sits at 20.07 KB, 20.00 KB before it). The version
+    // stamp alone moves the brotli size by up to ~75 B, so 20 KB would fail at
+    // the next release anyway.
+    limit: '20.1 KB',
     modifyEsbuildConfig: resolveProdDists,
   },
   {
@@ -97,9 +101,9 @@ export default [
     // namespace-re-exports everything, so it counts them; a client bundle
     // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
     // Sat at 15.13 KB.
-    // 15.15 → 15.25 KB with 1.1.0: no code. The version stamp alone moves the
-    // brotli size by up to ~75 B (measured with six version strings), so the
-    // limit needs that much air to survive a release; 1.1.0 sat at 15.18 KB.
+    // 15.15 → 15.25 KB before 1.1.0: about 80 B for the render loop bounds (sat
+    // at 15.21 KB), the rest is air. The version stamp alone moves the brotli size
+    // by up to ~75 B (measured with six version strings).
     limit: '15.25 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.

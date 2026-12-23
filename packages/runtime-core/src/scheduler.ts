@@ -62,6 +62,12 @@ let registered = false;
  * kicks an async store action that writes after an await). Both counters
  * are per-flush and reset between turns, so such loops never trip them.
  *
+ * A render that re-queues ITSELF (it writes state it reads) is not counted
+ * per job (`uncountOwnRerun`): reactivity bounds that chain (MAX_OWED_RERUNS)
+ * and reports it, in dev and in production. Nor does it count towards dev's
+ * flush total. The first re-run a component owes itself, from its mount, does
+ * count: new components that each owe one can go on forever.
+ *
  * Dev throws, so the loop gets fixed. Production must not hang either, but
  * throwing would abandon the unrelated jobs still in the queue. It refuses
  * the enqueue instead: the loop runs dry, everything already queued still
@@ -69,19 +75,40 @@ let registered = false;
  * wedged; the next write queues it again.
  *
  * Limits are far above anything a legitimate update produces. Production's
- * are looser than dev's, so it never cuts off a flush that dev lets through:
- * the per-job one equals reactivity's bound on a render that notifies itself
- * (MAX_OWED_RERUNS), and the flush one counts only jobs queued DURING the
- * flush, so one write may re-render any number of components.
+ * are looser than dev's, so it never cuts off a flush that dev lets through.
+ * Its flush limit counts only jobs CREATED during the flush: components that
+ * existed before are bounded by the per-job limit, however many one update
+ * re-renders, so only new ones can keep a loop going. A loop that adds
+ * components reaches it after about 1.3 s and 340 MB in Chromium; at 1M it
+ * would take 22 s and 3.4 GB.
  */
 const MAX_JOB_REQUEUES = 100;
 const MAX_FLUSH_JOBS = 10000;
 const MAX_JOB_REQUEUES_PROD = 128;
-const MAX_FLUSH_ENQUEUES_PROD = 100000;
+const MAX_FRESH_ENQUEUES_PROD = 100000;
 let flushId = 0;
-// Jobs queued during the current flush.
+// Jobs from this id on were created during the current flush.
+let freshFrom = 0;
+// Jobs queued during it, and how many of those were such new jobs. The second
+// is counted only once the first is past the limit (see isRunaway).
 let flushEnqueues = 0;
+let freshEnqueues = 0;
+// Dev: re-runs that render jobs owed themselves during it (bounded by reactivity).
+let ownReruns = 0;
 let reported = false;
+
+/**
+ * Production: which limit did an enqueue pass? The check before this call
+ * counts every job, so that an ordinary enqueue costs no more than a counter.
+ * Here, past 100,000 jobs, only the new ones matter: the queue still holds
+ * every job of the flush, so those queued so far can be counted now.
+ */
+function isRunaway(job: SchedulerJob): boolean {
+    if (job.requeues! > MAX_JOB_REQUEUES_PROD) return true;
+    if (job.id < freshFrom) return false;
+    freshEnqueues ||= queue.filter((queued) => queued.id >= freshFrom).length;
+    return ++freshEnqueues > MAX_FRESH_ENQUEUES_PROD;
+}
 
 /**
  * Enqueue a render job, keeping the queue sorted by id. Duplicate
@@ -106,7 +133,7 @@ export function queueJob(job: SchedulerJob): void {
         const n = job.requeues = job.flush === flushId ? job.requeues! + 1 : 1;
         job.flush = flushId;
         if (!__DEV__) {
-            if (n > MAX_JOB_REQUEUES_PROD || ++flushEnqueues > MAX_FLUSH_ENQUEUES_PROD) {
+            if ((n > MAX_JOB_REQUEUES_PROD || ++flushEnqueues > MAX_FRESH_ENQUEUES_PROD) && isRunaway(job)) {
                 if (!reported) {
                     reported = true;
                     console.error('[sigx] Render loop stopped: a render keeps writing state a render reads');
@@ -136,6 +163,16 @@ export function queueJob(job: SchedulerJob): void {
 }
 
 /**
+ * For a render job that is queued again when it returns: only its own run can
+ * have queued it, so take that back from the count (see the guard docs above).
+ * The job calls this itself, so an ordinary enqueue has nothing to check.
+ */
+export function uncountOwnRerun(job: SchedulerJob): void {
+    job.requeues!--;
+    if (__DEV__) ownReruns++;
+}
+
+/**
  * Drain the queue. Re-entrant calls return immediately — jobs queued
  * while flushing are handled by the already-running loop. A throwing
  * job propagates to the write site (matching pre-queue semantics); the
@@ -145,11 +182,13 @@ export function flushJobs(): void {
     if (isFlushing) return;
     isFlushing = true;
     flushId++;
-    flushEnqueues = 0;
+    freshFrom = nextId;
+    flushEnqueues = freshEnqueues = 0;
+    if (__DEV__) ownReruns = 0;
     reported = false;
     try {
         for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
-            if (__DEV__ && flushIndex >= MAX_FLUSH_JOBS) {
+            if (__DEV__ && flushIndex - ownReruns >= MAX_FLUSH_JOBS) {
                 // Runaway guard, fresh-mount shape (see the guard docs above).
                 throw new Error(
                     `Unbounded render flush: a single flush executed more than ` +
