@@ -1,5 +1,5 @@
 import type { Subscription, Topic } from "../models/index.js";
-import { onUnmounted } from "../component.js";
+import { getCurrentInstance, onUnmounted } from "../component.js";
 import { registerTopic, unregisterTopic } from "./registry.js";
 import { topicDestroyedError, topicGroupDestroyedError } from "../errors.js";
 
@@ -111,12 +111,9 @@ export function createTopic<T>(options?: CreateTopicOptions): Topic<T> {
                 }
             };
 
-            // Auto-unsubscribe if inside a component or effect scope that supports cleanup
-            try {
-                onUnmounted(unsubscribe);
-            } catch {
-                // Not in a context that supports auto-cleanup, ignore
-            }
+            // Auto-unsubscribe with the component when called inside its setup.
+            // Outside one, the caller unsubscribes.
+            if (getCurrentInstance()) onUnmounted(unsubscribe);
 
             return { unsubscribe };
         },
