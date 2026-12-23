@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { signal, effect, batch } from '../src/index';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { signal, computed, effect, batch, untrack } from '../src/index';
 
 describe('effect', () => {
     describe('basic behavior', () => {
@@ -390,6 +390,98 @@ describe('effect', () => {
             expect(seen).toBe(1);
             state.count = 2;
             expect(seen).toBe(2);
+        });
+
+        it('a scheduler effect notified mid-run re-runs once after the run, never nested (#739)', () => {
+            const state = signal({ theme: 'light' });
+            const seen: string[] = [];
+            let depth = 0;
+            let maxDepth = 0;
+            let scheduled = 0;
+            let writeDuringRun = true;
+            effect(() => {
+                depth++;
+                maxDepth = Math.max(maxDepth, depth);
+                seen.push(state.theme);
+                if (writeDuringRun) {
+                    // A descendant's onMounted during the first render.
+                    writeDuringRun = false;
+                    state.theme = 'dark';
+                }
+                depth--;
+            }, { scheduler: (run) => { scheduled++; run(); } });
+            expect(seen).toEqual(['light', 'dark']);
+            expect(maxDepth).toBe(1);
+            expect(scheduled).toBe(1);
+        });
+
+        it('a scheduler effect stopped mid-run does not re-run', () => {
+            const state = signal({ v: 0 });
+            const runs = vi.fn();
+            let stopSelf = false;
+            const runner = effect(() => {
+                runs(state.v);
+                if (stopSelf) {
+                    state.v = 99;
+                    runner.stop();
+                }
+            }, { scheduler: (run) => run() });
+            stopSelf = true;
+            state.v = 1;
+            expect(runs).toHaveBeenCalledTimes(2);
+        });
+
+        describe('owed re-runs are bounded (#739)', () => {
+            // Safety cap: a missing bound fails the assertion, not the runner.
+            const CAP = 1000;
+            const selfWriting = () => {
+                const state = signal({ v: 0 });
+                const runs = { count: 0 };
+                const start = () => effect(() => {
+                    runs.count++;
+                    if (state.v < CAP) state.v++;
+                }, { scheduler: (run) => run() });
+                return { state, runs, start };
+            };
+
+            afterEach(() => {
+                vi.unstubAllEnvs();
+                vi.restoreAllMocks();
+            });
+
+            it('production: a self-writing scheduler effect stops, and still reacts later', () => {
+                vi.stubEnv('NODE_ENV', 'production');
+                const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+                const { state, runs, start } = selfWriting();
+                start();
+                const first = runs.count;
+                expect(first).toBeGreaterThan(1);
+                expect(first).toBeLessThan(200);
+                expect(error).toHaveBeenCalledTimes(1);
+                state.v = 0;
+                expect(runs.count).toBeGreaterThan(first);
+                expect(runs.count - first).toBeLessThan(200);
+            });
+
+            it('dev: it throws instead', () => {
+                const { start } = selfWriting();
+                expect(start).toThrow(/Unbounded effect re-run/);
+            });
+
+            it('separate waves that each owe a re-run never add up to the bound', () => {
+                const state = signal({ tick: 0, v: 0 });
+                const isNegative = computed(() => state.v < 0);
+                const seen: number[] = [];
+                effect(() => {
+                    seen.push(state.tick);
+                    void isNegative.value;
+                    // Invalidates the computed without changing its value: the
+                    // owed re-run validates and is skipped.
+                    untrack(() => { state.v++; });
+                }, { scheduler: (run) => run() });
+                for (let i = 1; i <= 300; i++) state.tick = i;
+                expect(seen).toHaveLength(301);
+            });
         });
     });
 

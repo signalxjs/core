@@ -16,6 +16,66 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   components it acts on (`claims`); the others then keep their writer.
   Without `claims` the hooks run for every component, as before. Node builds
   don't load the module and never read `claims`.
+- **`@sigx/runtime-core`, `@sigx/server-renderer`: SSR precompile exports of
+  the JSX runtime (#764).** A compiler of a server build can write static
+  markup as HTML strings instead of one `jsx()` call per element:
+  `jsxTemplate`, `jsxTemplateString`, `jsxEscape`, `jsxEscapeString`,
+  `jsxAttr`, `jsxSoleChild`, and the constants `jsxTextSeparator`,
+  `jsxSoleEmpty`, `jsxVoidElements` and `jsxRuntimeAttributes`, on
+  `sigx/jsx-runtime` and `@sigx/runtime-core/jsx-runtime`. The server renderer
+  writes the resulting `Template` vnode with the same bytes as the `jsx()`
+  tree. A `react-jsx` build (TypeScript, Vite, the browser) never calls them,
+  and client bundles tree-shake them away.
+- **`@sigx/server-renderer`: Velt builds escape HTML with Velt's native
+  escaper (#766)**, selected by a `velt` condition in the `imports` of
+  `@sigx/runtime-core`, which holds the escaper. Node, Vite and the published
+  dist are unchanged. Details in `packages/server-renderer/CHANGELOG.md`.
+- **`@sigx/runtime-core` / `sigx`: the `SlotContent<TFill>` type is exported
+  (#776)**, so a library's emitted declarations can name it. It is the type of
+  `children` on a component that declares a `default` slot. Unexported, it was
+  written out inline in a library's `.d.ts` wherever TypeScript expands a
+  factory (`compound()` does), and cut off with `any`. TypeScript 7.1 cuts it
+  off after one level, so users of a library built with it got no error for
+  `[Symbol()]` as children, nor for a render-prop fill of the wrong shape next
+  to an element. Type only: nothing changes at runtime or in what source
+  accepts. Declarations built against this version refer to the new export, so
+  a library that rebuilds against it needs this version as its minimum peer.
+
+### Fixed
+
+- **`@sigx/runtime-core`: renders that write each other's dependencies no
+  longer hang a production build (#775).** The flush is synchronous and its
+  runaway guards existed only in dev, so two components whose renders each
+  write state the other reads (or renders that keep creating new ones) blocked
+  the page forever. Production now refuses the enqueue once one render has
+  been queued more than 128 times in a flush, or more than 100,000 renders
+  were queued while it ran. The loop ends, everything else in the queue still
+  renders, and one `console.error` per flush reports it; the looping
+  components show their last render. Dev still throws `Unbounded render
+  flush`, at lower limits.
+- **`@sigx/reactivity` / `@sigx/runtime-core`: a write to state an ancestor's
+  render read, made while that render is still running, now re-renders the
+  ancestor instead of being dropped (#739).** A component's first render mounts
+  its subtree inline, so a descendant's `setup()` or `onMounted` writing a
+  signal the ancestor read (a theme provider, a cold deep link routing from
+  `onMounted`, signalxjs/lynx#1193) changed the state but left the old value
+  painted. A scheduler (render) effect notified during its own run now owes one
+  re-run, queued after the run unwinds and drained before `render()` or the
+  write returns. It still never re-enters mid-run (#18). A render that writes
+  its own dependency used to stop silently after one pass: in dev it now trips
+  the runaway guard (`Unbounded render flush`), and in production it stops
+  after 128 owed re-runs in a row, with a `console.error`, instead of looping. Plain effects (no
+  `scheduler`) keep dropping re-entrant notifications. Observable changes: an
+  ancestor renders one extra time in these cases, and workarounds that
+  re-render on mount "if the state moved on during the mount" are no longer
+  needed.
+- **`@sigx/runtime-dom`: restoring focus after a patch no longer suppresses
+  the `focus`/`focusin`/`blur`/`focusout` events (#739).** The suppression
+  hid only the restore half of a steal whose blur had already fired, so a
+  focus-tracking handler was left believing a focused element was blurred —
+  previously masked because its write was dropped mid-render. Handlers now see
+  the element regain focus; code relying on `onFocus` NOT firing on that
+  restore will see it fire once.
 
 ## [1.0.2] — 2026-12-18
 

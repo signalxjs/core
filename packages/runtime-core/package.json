@@ -37,6 +37,12 @@
             "import": "./dist/index.js"
         }
     },
+    "imports": {
+        "#escape-html": {
+            "velt": "./src/utils/escape-html.velt.ts",
+            "default": "./src/utils/escape-html.ts"
+        }
+    },
     "files": [
         "dist",
         "src"
@@ -76,9 +82,9 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "typescript": "^7.0.2",
-        "vite": "^8.3.0",
+        "vite": "^8.3.4",
         "vitest": "^4.1.11",
         "@sigx/reactivity": "workspace:^"
     },

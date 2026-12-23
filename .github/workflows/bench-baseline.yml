@@ -1,19 +1,22 @@
 name: Bench re-baseline
 
-# Re-records `benchmarks/results/baseline.json` ON THE BENCH VM and opens a PR
-# with the result.
+# Re-records `benchmarks/results/baseline.json` on a GitHub-hosted runner and
+# opens a PR with the result.
 #
-# The point is not convenience, it is correctness. A baseline is only meaningful
-# to the machine that enforces against it: `check-regression` drops every timing
-# row when the CPU model or Node major differs. Re-baselining by hand meant "run
-# it on a quiet machine you trust", and the machine people trusted was a laptop
-# — which is how CI timing enforcement came to be disarmed without anyone
-# noticing. Recording it here means the numbers always come from the box that
-# judges them.
+# WHAT THE BASELINE IS STILL FOR (#761). Since the dedicated bench VM was
+# retired, nothing enforces TIMINGS against this file: hosted hardware differs
+# from run to run, so the drift gate moved to an interleaved A/B against the
+# last release tag (bench-nightly.yml). The file still carries two things that
+# need no fixed machine:
+#   - row membership: CI's bench-smoke runs `--require-baseline-rows`, which
+#     fails when a quick bench has no baseline entry (a row with no entry gates
+#     nothing, silently — #551);
+#   - payload BYTES, which are deterministic and gated across machines.
+# Its timing rows are a reference point for humans, nothing more.
 #
 # `AGENTS.md`'s rule — "Add a quick bench => re-baseline in the SAME PR" —
-# becomes: run this workflow from your branch, then merge the PR it opens into
-# that branch.
+# becomes: run this workflow with your branch as `ref`, then merge the PR it
+# opens into that branch.
 on:
   workflow_dispatch:
     inputs:
@@ -29,36 +32,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  wake:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - uses: azure/login@v3
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Start the bench VM
-        env:
-          RG: ${{ secrets.AZURE_RG }}
-          VM: ${{ secrets.AZURE_VM_NAME }}
-        run: |
-          az vm start -g "$RG" -n "$VM"
-          state=$(az vm get-instance-view -g "$RG" -n "$VM" \
-            --query "instanceView.statuses[?starts_with(code,'PowerState/')].code | [0]" -o tsv)
-          echo "power state: $state"
-          [ "$state" = "PowerState/running" ] || {
-            echo "::error::Bench VM did not reach a running state ($state)."
-            exit 1
-          }
-
   record:
-    needs: wake
-    runs-on: [self-hosted, linux, x64, bench]
+    runs-on: ubuntu-latest
     # bench:baseline is the FULL suite — run-all (7 scenarios x 4 frameworks at
     # mitata's full budget), run-stream, run-micro and quick — not the ~8s quick
     # pass. Minutes, not seconds.
@@ -82,9 +57,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # Recorded into the baseline's fingerprint and compared by MAJOR, so
-          # this must stay in step with bench-nightly.yml. If the two drift
-          # apart, nightly enforcement silently stops gating timings.
+          # Recorded into the baseline's fingerprint (`meta.node`).
           node-version: '24'
           cache: 'pnpm'
 
@@ -94,40 +67,22 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # Warm the machine and, more importantly, PROVE it is quiet before
-      # recording. benchmarks/README.md is emphatic that a baseline recorded
-      # under load bakes in slow numbers and hides real regressions — and a
-      # baseline is exactly the artefact where that damage is invisible
-      # afterwards, because everything is then judged against it.
-      - name: Quiet-machine check
+      # Let the build's own load settle before recording. A hosted runner is a
+      # fresh single-tenant VM, so the only load is what this job just created;
+      # the timings are informational now (see the header), so this waits but
+      # does not refuse.
+      - name: Let the machine settle
         run: |
-          set -euo pipefail
-          uptime
-          # WAIT for quiet rather than sampling once. This step runs directly
-          # after `pnpm build`, which is heavily parallel, so a single reading
-          # is dominated by load THIS JOB just created — on an otherwise idle
-          # VM it squeaks under, but after a busy stretch the 5- and 15-minute
-          # averages stay high and the 1-minute figure decays too slowly to
-          # pass. #646: two recordings refused at 1.44 and 1.67 with no other
-          # bench workflow running, each after paying for a full install and
-          # build, and neither salvageable — the job has to be dispatched again
-          # from scratch.
-          #
-          # Three minutes of waiting is far cheaper than that, and the guard
-          # keeps its meaning: a machine another tenant is genuinely using
-          # still never settles, and we still refuse.
           for i in $(seq 1 12); do
             load=$(cut -d' ' -f1 /proc/loadavg)
             if awk -v l="$load" 'BEGIN { exit (l <= 0.8) ? 0 : 1 }'; then
-              echo "1-minute load average: $load — quiet, recording"
+              echo "1-minute load average: $load — settled"
               exit 0
             fi
-            echo "1-minute load average: $load — waiting for the machine to settle ($i/12)"
+            echo "1-minute load average: $load — waiting ($i/12)"
             sleep 15
           done
-          load=$(cut -d' ' -f1 /proc/loadavg)
-          echo "::error::Machine is not quiet (load $load) after 3 minutes — refusing to record a baseline."
-          exit 1
+          echo "::warning::Load still $(cut -d' ' -f1 /proc/loadavg) after 3 minutes; recording anyway (timings are informational)."
 
       - name: Record the baseline
         run: pnpm bench:ssr:baseline
@@ -136,34 +91,23 @@ jobs:
         run: git --no-pager diff --stat benchmarks/results/baseline.json
 
       - uses: peter-evans/create-pull-request@v8
-        # The bench VM's runner service starts without $HOME in its
-        # environment, and this action shells out to `git config --global`,
-        # which dies with `fatal: $HOME not set` — AFTER a successful
-        # recording (run 30920523268 stranded one on the VM's workspace).
-        # Hosted runners always set HOME, which is why only this workflow
-        # ever hit it. `runner.temp` rather than the service user's home:
-        # always present and writable, and the only thing the action needs a
-        # HOME for is a scratch global gitconfig (safe.directory).
-        env:
-          HOME: ${{ runner.temp }}
         with:
           base: ${{ inputs.ref }}
           branch: bench/rebaseline-${{ inputs.ref }}
-          title: 'bench: re-record the baseline on the bench VM'
+          title: 'bench: re-record the baseline'
           commit-message: |
-            bench: re-record baseline.json on the bench VM
+            bench: re-record baseline.json
 
-            Recorded by the Bench re-baseline workflow on the dedicated runner,
-            so the fingerprint matches the machine that enforces against it.
+            Recorded by the Bench re-baseline workflow on a GitHub-hosted runner.
           body: |
-            Recorded by **Bench re-baseline** on the dedicated bench VM, from `${{ inputs.ref }}`.
+            Recorded by **Bench re-baseline** on a GitHub-hosted runner, from `${{ inputs.ref }}`.
 
-            The fingerprint in `meta` is what makes `check-regression --enforce` gate at all:
-            it compares the baseline's CPU model and Node **major** against the running
-            machine and silently skips every timing row on a mismatch. Recording here keeps
-            that matched to the machine that runs `bench-nightly.yml`.
+            What this file still gates: row membership (`--require-baseline-rows` in CI's
+            bench-smoke) and payload **bytes**, which are deterministic. Timing rows are
+            informational: hosted hardware differs run to run, and timing drift is gated by
+            bench-nightly's A/B against the last release instead.
 
-            Before merging, read the diff rather than rubber-stamping it. A row that moved
-            in the baseline is a row whose regression will never be caught again.
+            Read the bytes diff before merging. A byte row that moved here is a payload change
+            that will never be flagged again.
           add-paths: |
             benchmarks/results/baseline.json

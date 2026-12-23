@@ -73,7 +73,6 @@ Tier 1   router · store · use · terminal · daisyui · monaco-editor · three
 Tier 2   cli        ← @sigx/args, @sigx/terminal
          i18n       ← @sigx/store
          live-code  ← @sigx/daisyui, @sigx/monaco-editor, @sigx/router, @sigx/store
-         pulse      ← @sigx/router, @sigx/store, @sigx/daisyui   (private app, publishes nothing)
          ai         ← @sigx/richtext, @sigx/richtext-markdown   (examples-only; the packages peer core alone)
 ─────────── barrier: tier 2 live on npm ───────────
 Tier 3   ssg        ← @sigx/router, @sigx/cli, @sigx/args
@@ -183,14 +182,14 @@ pnpm test
 > PR gets **no CI run** until someone pushes to it.
 
 Then **verify the way the repo can be verified** (§5), open the PR with Copilot as
-reviewer, resolve every inline thread, and merge — the repo's own `AGENTS.md` flow,
-which differs from core's in two places:
+reviewer, resolve every inline thread, and merge — the repo's own `AGENTS.md` flow:
 
 - `--reviewer @copilot` fails in several consumer repos. Request it over the API:
   `gh api --method POST repos/signalxjs/<repo>/pulls/<pr>/requested_reviewers -f 'reviewers[]=copilot-pull-request-reviewer[bot]'`,
   then watch `.reviews[]` (a bot request does not show under `reviewRequests`).
-- Consumer repos have **no merge queue**. Merge with an explicit message:
-  `gh pr merge <pr> --squash --subject "<title> (#<pr>)" --body "<body>"`.
+- Consumer repos have a **merge queue**, like core. Queue the PR with
+  `gh pr merge <pr> --squash --auto`; its title and body become the commit message.
+  Wait until it has merged before you tag.
 
 A CI job that resolved the previous version of a just-published sibling is registry
 lag, not a code problem: `gh run rerun <run-id> --failed`.
@@ -209,7 +208,6 @@ manifest. Unit tests run on `happy-dom` — they do not prove a real browser ren
 
 | Repo | Unit | Beyond unit |
 |---|---|---|
-| `pulse` | `pnpm test` | **`pnpm smoke`** — playwright, the only real e2e suite in the ecosystem |
 | `monaco-editor` | `pnpm test` | **`pnpm dev:basic`** — interactive; `browserRequired`, so a human verifies it |
 | `richtext` | `pnpm test` | **`pnpm --filter playground-example e2e`** — playwright: streaming keeps block identity, Shiki, copy, onLink |
 | `zero` | `pnpm test && pnpm test:types` | **`pnpm --filter zero-playground e2e`** — playwright across chromium, firefox and webkit |
@@ -329,7 +327,7 @@ A publishing repo that did not publish (amber or failed) **holds exactly its
 consumers**: every later repo whose `consumesSiblings` names one of its packages,
 and — since a held repo publishes nothing either — their consumers in turn. Starting
 one of those would resolve two copies of `@sigx/reactivity` with no error to show for
-it. Every other repo in the later tiers **proceeds**; a private repo (`pulse`) never
+it. Every other repo in the later tiers **proceeds**; a private repo never
 holds anyone. The 0.15.1 wave ran a blanket halt instead: `i18n` and `live-code` went
 amber with zero downstream edges, and tiers 3–4 sat idle for nothing. Report the held
 set — which repo, held by which sibling — alongside the ambers.

@@ -57,6 +57,7 @@ export type {
     Define,
     ModelBinding,
     EventDefinition,
+    SlotContent,
     SlotsObject,
     EmitFn,
     PlatformTypes,
@@ -84,8 +85,23 @@ export type {
 export * from './compound.js';
 
 // JSX runtime (selective — excludes internal platform processor re-exports)
-export { jsx, jsxs, jsxDEV, Fragment, Text, Comment } from './jsx-runtime.js';
+export { jsx, jsxs, jsxDEV, Fragment, Text, Comment, Template } from './jsx-runtime.js';
 export type { VNode, JSXChild, JSXChildren, JSXElement } from './jsx-runtime.js';
+// SSR precompile exports (server builds whose compiler writes static markup
+// as strings; a react-jsx build never calls them)
+export {
+    jsxTemplate,
+    jsxTemplateString,
+    jsxEscape,
+    jsxEscapeString,
+    jsxAttr,
+    jsxSoleChild,
+    jsxTextSeparator,
+    jsxSoleEmpty,
+    jsxVoidElements,
+    jsxRuntimeAttributes
+} from './jsx-precompile.js';
+export type { JSXText } from './jsx-precompile.js';
 
 // Lazy loading & <Defer>
 export { lazy, isLazyComponent } from './lazy.js';
