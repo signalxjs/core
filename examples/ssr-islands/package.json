@@ -17,14 +17,14 @@
         "@sigx/reactivity": "workspace:^",
         "@sigx/runtime-core": "workspace:^",
         "@sigx/runtime-dom": "workspace:^",
-        "express": "^5.2.1"
+        "express": "^5.3.0"
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
         "@types/express": "^5.0.6",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "cross-env": "^10.1.0",
-        "vite": "^8.3.0",
+        "vite": "^8.3.4",
         "typescript": "^7.0.2"
     }
 }

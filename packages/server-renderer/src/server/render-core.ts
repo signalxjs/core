@@ -158,14 +158,17 @@ function createComponentState(
     // Only null/undefined/boolean mean "no children" — falsy render output
     // like the number 0 or '' is valid slot content.
     const defaultChildren: any[] = [];
-    const elementNamed: Record<string, any[]> = Object.create(null);
+    // Made by the first child that names a slot: most components have none.
+    let elementNamed: Record<string, any[]> | null = null;
     let defaultHasFn = false;
     if (children != null && typeof children !== 'boolean') {
         const items = Array.isArray(children) ? children : [children];
         for (const child of items) {
             const name = namedSlotFor(child);
             if (name) {
-                (elementNamed[name] ?? (elementNamed[name] = [])).push(child);
+                const named: Record<string, any[]> = elementNamed ?? Object.create(null);
+                elementNamed = named;
+                (named[name] ?? (named[name] = [])).push(child);
             } else if (child != null && child !== false && child !== true) {
                 // A function is `typeof 'function'`, never `'object'`, so it can
                 // never satisfy `namedSlotFor` — a render-prop child always
@@ -190,18 +193,20 @@ function createComponentState(
             ? (scopedProps?: any) => invokeFunctionChildren(defaultChildren, scopedProps, 'default')
             : () => defaultChildren.slice();
     }
-    for (const name in elementNamed) {
-        // A child with `slot="default"` is a named slot on the client too,
-        // but the client's `default` accessor only reads un-slotted children,
-        // so such content is unreachable there. Skip it here for parity —
-        // installing it at `slots.default` would render on the server but not
-        // the client, causing a hydration mismatch. `slots.default` is driven
-        // solely by the un-slotted children above (and the `slots` prop below).
-        if (name === 'default') continue;
-        const list = elementNamed[name];
-        // Element-only by construction (see the scan above), so a named slot is
-        // always just a defensive copy.
-        slots[name] = () => list.slice();
+    if (elementNamed !== null) {
+        for (const name in elementNamed) {
+            // A child with `slot="default"` is a named slot on the client too,
+            // but the client's `default` accessor only reads un-slotted children,
+            // so such content is unreachable there. Skip it here for parity —
+            // installing it at `slots.default` would render on the server but not
+            // the client, causing a hydration mismatch. `slots.default` is driven
+            // solely by the un-slotted children above (and the `slots` prop below).
+            if (name === 'default') continue;
+            const list = elementNamed[name];
+            // Element-only by construction (see the scan above), so a named slot is
+            // always just a defensive copy.
+            slots[name] = () => list.slice();
+        }
     }
     // Slots provided via the `slots` prop take precedence over element-based
     // ones of the same name, matching the client extractor — including the

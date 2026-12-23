@@ -139,7 +139,10 @@ export default [
     // 13.81 KB (main was 13.78 KB).
     // 13.85 → 13.9 KB with #733: the hydration sweep of SSR nodes no client
     // vnode claims (see the client entry below); sat at 13.85 KB.
-    limit: '13.9 KB',
+    // 13.9 → 13.95 KB with #765: the named-slot dictionary is made by the
+    // first child that names a slot instead of once per component (a null
+    // start value, a guard and a lazy create); sat at 13.93 KB.
+    limit: '13.95 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*', 'node:stream'],
   },
   {

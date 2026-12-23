@@ -342,6 +342,19 @@ function mark(dep: Dep, bit: number): void {
     }
 }
 
+/**
+ * How many re-runs in a row a scheduler effect may owe itself (#739).
+ *
+ * An effect that writes its own dependency owes a re-run on EVERY run, and
+ * draining those is synchronous, so unlike the dev-only guards this bound
+ * must exist in production too: past it the notification is dropped, which
+ * is what happened to every re-entrant notification before #739. Dev throws
+ * instead. The value sits above the render queue's own per-flush limit
+ * (runtime-core's MAX_JOB_REQUEUES, 100) so that, for renders, the queue's
+ * error naming the job is the one a developer sees.
+ */
+const MAX_OWED_RERUNS = 128;
+
 function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
     let stopped = false;
     // Re-entrancy guard. If a running effect synchronously triggers a
@@ -352,6 +365,15 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
     // overwrite freshly-rebuilt deps and corrupt any state the outer
     // run is mid-mutating (in practice, the renderer's subtree ref).
     let running = false;
+    // A scheduler effect notified mid-run owes one re-run once the current
+    // run unwinds (#739). Only scheduler (render) effects defer: a plain
+    // effect has no queue to defer into, so its re-entrant notification is
+    // still dropped.
+    let rerun = false;
+    // Length of the unbroken chain of owed re-runs leading to the next run.
+    // Every run takes it and resets it, so only a run that owes again
+    // carries it on (see MAX_OWED_RERUNS).
+    let owedChain = 0;
 
     // Devtools id minted at create time when a hook is installed.
     // `null` means "untracked by devtools" — the hot path in the
@@ -375,12 +397,20 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
     const effectFn: Subscriber = function () {
         if (stopped) return;
         if (running) {
-            // Re-entrant notification (the effect triggered itself while
-            // executing): dropped, never scheduled — matching the long-
-            // standing guard that prevents render loops. Clear the dirt
-            // bits (but keep QUEUED bookkeeping) so a stale bit can't
-            // skew the next real validation.
-            effectFn.flags &= QUEUED;
+            // Re-entrant notification: something the effect read changed
+            // while it was still executing. It must never re-enter (see the
+            // guard above). With a scheduler, keep the dirt bits and owe a
+            // re-run after the current run unwinds (#739: a descendant's
+            // setup/onMounted writing state an ancestor's first render
+            // read). A render that writes its own dependency then re-queues
+            // on every run; MAX_OWED_RERUNS bounds that.
+            // Without one, drop it and clear the dirt bits (keeping QUEUED
+            // bookkeeping) so a stale bit can't skew the next validation.
+            if (scheduler) {
+                rerun = true;
+            } else {
+                effectFn.flags &= QUEUED;
+            }
             return;
         }
         if (scheduler) {
@@ -397,6 +427,8 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
             effectFn.flags &= QUEUED;
             return;
         }
+        const chain = owedChain;
+        owedChain = 0;
         const flags = effectFn.flags;
         effectFn.flags &= QUEUED;
         if ((flags & MAYBE_DIRTY) !== 0 && (flags & DIRTY) === 0) {
@@ -407,6 +439,7 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
             }
         }
         running = true;
+        rerun = false;
         startTracking(effectFn);
         const prev = currentSubscriber;
         currentSubscriber = effectFn;
@@ -418,6 +451,7 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
                 currentSubscriber = prev;
                 running = false;
             }
+            if (rerun) scheduleRerun(chain + 1);
             return;
         }
         // Devtools path: measure duration and emit. We don't catch
@@ -440,6 +474,33 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
                 });
             }
         }
+        if (rerun) scheduleRerun(chain + 1);
+    };
+
+    // Hand the owed re-run to the scheduler, then drain: an empty batch
+    // bound ends in flushPendingEffects → the flush handler, so a re-run
+    // owed by a run outside any wave (a component's first, inline render)
+    // still executes before the caller regains control. Inside an outer
+    // batch it waits for that batch; inside a running flush the queue
+    // loop picks it up.
+    const scheduleRerun = (chain: number): void => {
+        rerun = false;
+        if (stopped) return;
+        if (chain > MAX_OWED_RERUNS) {
+            effectFn.flags &= QUEUED;
+            if (__DEV__) {
+                throw new Error(
+                    `Unbounded effect re-run: an effect was notified during its own run more ` +
+                    `than ${MAX_OWED_RERUNS} times in a row — it is writing reactive state it ` +
+                    `depends on (directly or transitively).`
+                );
+            }
+            return;
+        }
+        owedChain = chain;
+        scheduler!(runJob);
+        startBatch();
+        endBatch();
     };
 
     effectFn.deps = [];
