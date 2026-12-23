@@ -193,6 +193,88 @@ function runtimeEntries(packed) {
     return entries;
 }
 
+/**
+ * What a component library built on the tarballs hands ITS users (#776).
+ *
+ * `compound()` returns an intersection, so tsc writes the factory's call
+ * signature out in the library's .d.ts instead of naming `ComponentFactory`.
+ * A recursive type it cannot name there is expanded and cut off with
+ * `/*elided*\/ any`, which silently stops checking children. Source-aliased
+ * tests cannot see this: it only exists in emitted declarations.
+ */
+function checkLibraryDeclarations() {
+    const libDir = join(appDir, 'lib');
+    const useDir = join(appDir, 'lib-use');
+    mkdirSync(join(libDir, 'src'), { recursive: true });
+    mkdirSync(useDir, { recursive: true });
+
+    const compilerOptions = readJson(join(appDir, 'tsconfig.json')).compilerOptions;
+    writeFileSync(
+        join(libDir, 'tsconfig.json'),
+        JSON.stringify({
+            compilerOptions: {
+                ...compilerOptions,
+                jsxImportSource: 'sigx',
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: 'src',
+                outDir: 'dist',
+            },
+            include: ['src'],
+        })
+    );
+    // One library per entry a package can import from: each must name the type.
+    const entries = { sigx: 'sigx', core: '@sigx/runtime-core' };
+    for (const [file, spec] of Object.entries(entries)) {
+        writeFileSync(
+            join(libDir, 'src', `${file}.ts`),
+            [
+                `import { component, compound, type Define } from '${spec}';`,
+                "type RowProps = Define.Prop<'label', string> & Define.Slot<'default', { index: number }>;",
+                "type BoxProps = Define.Slot<'default'>;",
+                'const _Row = component<RowProps>((ctx) => () => ctx.slots.default?.({ index: 1 }) ?? undefined);',
+                'const _Box = component<BoxProps>((ctx) => () => ctx.slots.default?.() ?? undefined);',
+                'export const Row = compound(_Row, { Box: _Box });',
+                'export const Box = compound(_Box, { Row: _Row });',
+                '',
+            ].join('\n')
+        );
+    }
+    run('npx tsc -p lib/tsconfig.json', { cwd: appDir });
+
+    for (const file of Object.keys(entries)) {
+        const dts = readFileSync(join(libDir, 'dist', `${file}.d.ts`), 'utf8');
+        if (dts.includes('elided')) {
+            throw new Error(`${file}.d.ts: a recursive type was expanded and elided to any:\n${dts}`);
+        }
+        if (!/children\?: .*\bSlotContent</.test(dts)) {
+            throw new Error(`${file}.d.ts: children is not typed by a reference to SlotContent:\n${dts}`);
+        }
+        writeFileSync(
+            join(useDir, `${file}.tsx`),
+            [
+                `import { Row, Box } from '../lib/dist/${file}.js';`,
+                'type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;',
+                'export const inferred = <Row label="x"><span />{(p) => {',
+                '    const typed: Same<typeof p, { index: number }> = true;',
+                '    return <b>{String(typed && p.index)}</b>;',
+                '}}</Row>;',
+                "export const content = <Box>text{[1, null, [<i />, 'nested']]}</Box>;",
+                '// @ts-expect-error a symbol is not slot content',
+                'export const symbol = <Box>{[Symbol()]}</Box>;',
+                '// @ts-expect-error the slot declares { index: number }',
+                'export const wrong = <Row label="x"><span />{(p: { nope: string }) => p.nope}</Row>;',
+                '',
+            ].join('\n')
+        );
+    }
+    writeFileSync(
+        join(useDir, 'tsconfig.json'),
+        JSON.stringify({ compilerOptions: { ...compilerOptions, jsxImportSource: 'sigx', noEmit: true }, include: ['.'] })
+    );
+    run('npx tsc -p lib-use/tsconfig.json', { cwd: appDir });
+}
+
 function main() {
     step(`Sandbox: ${sandbox}`);
     mkdirSync(tarballDir, { recursive: true });
@@ -340,6 +422,9 @@ function main() {
     // @sigx/runtime-core, and every .d.ts in the tarballs must resolve.
     step('Typecheck scratch app against the tarballs\' emitted types (skipLibCheck: false)');
     run('npx tsc --noEmit -p tsconfig.json', { cwd: appDir });
+
+    step('Build a component library and check children against its emitted declarations (#776)');
+    checkLibraryDeclarations();
 
     step('Import every runtime export subpath under Node (default + production conditions)');
     run('node smoke-entries.mjs', { cwd: appDir });
