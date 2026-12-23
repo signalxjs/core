@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Code that builds vnode objects by hand (`{ type, props, key, children, dom }`)
   must create them with `jsx()` instead. A copy of a vnode (`{ ...vnode }`) still
   works.
+- If your production page logs the warning about two copies of a sigx package, fix
+  that first: one copy no longer renders the other's elements.
 
 ### Fixed
 

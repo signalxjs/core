@@ -267,7 +267,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
                     dom: null,
                     [VNODE]: true
                 } as VNode;
-            } else if (isVNode(element)) {
+            } else if (isVNode(element as VNode)) {
                 vnode = element as VNode;
             } else if (__DEV__) {
                 warnNotAChild();

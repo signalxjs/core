@@ -84,7 +84,7 @@ export function normalizeSubTree(result: JSXElement | JSXElement[] | null | unde
         } as VNode;
     }
 
-    if (isVNode(result)) return result as VNode;
+    if (isVNode(result as VNode)) return result as VNode;
 
     if (__DEV__ && typeof result === 'object') warnNotAChild();
     return normalizeSubTree(null);
