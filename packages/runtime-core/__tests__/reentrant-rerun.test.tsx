@@ -139,6 +139,24 @@ describe('re-entrant render notifications (#739)', () => {
             expect(error).toHaveBeenCalledTimes(1);
         });
 
+        it.each([100, 1000])('in %i existing components after one write', (count) => {
+            const s = signal({ go: 0 });
+            const Row = component(() => {
+                const own = signal({ v: 0 });
+                return () => {
+                    if (s.go) own.v++;
+                    return jsx('i', { children: String(own.v) });
+                };
+            });
+            const After = component(() => () => jsx('b', { children: String(s.go) }));
+            render(jsx('div', { children: [
+                ...Array.from({ length: count }, (_, i) => jsx(Row, {}, String(i))), jsx(After, {})
+            ] }), container);
+            expect(() => { s.go = 1; }).not.toThrow();
+            expect(container.querySelector('b')!.textContent).toBe('1');
+            expect(error).toHaveBeenCalledTimes(count);
+        });
+
         it('through a child that is mounted anew each time and writes in setup', () => {
             const s = signal({ v: 0 });
             let renders = 0;

@@ -414,6 +414,8 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): E
             // bookkeeping) so a stale bit can't skew the next validation.
             if (scheduler) {
                 rerun = true;
+                // Not a run; MAX_OWED_RERUNS counts the re-run it leads to.
+                if (__DEV__) waveRuns--;
             } else {
                 effectFn.flags &= QUEUED;
             }
@@ -427,6 +429,9 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): E
     } as Subscriber;
 
     const runJob = (): void => {
+        // A scheduler that runs the job at once is still being called: what
+        // this run triggers is not the effect's own re-run.
+        schedulingRerun = false;
         if (stopped) return;
         if (running) {
             // Late-invoked scheduled job overlapping a manual run: drop.

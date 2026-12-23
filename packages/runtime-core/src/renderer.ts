@@ -1219,7 +1219,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
                     scheduledRun = run;
                     queueJob(renderJob);
                 },
-                ...(__DEV__ && { label: `the render of <${componentName ?? 'Anonymous'}>` }),
+                label: __DEV__ ? `the render of <${componentName ?? 'Anonymous'}>` : undefined,
             });
             internalVNode._effect = componentEffect;
 

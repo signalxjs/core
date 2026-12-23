@@ -64,7 +64,8 @@ let registered = false;
  *
  * A render that re-queues ITSELF (it writes state it reads) is not counted
  * per job: reactivity bounds that chain (MAX_OWED_RERUNS) and reports it, in
- * dev and in production.
+ * dev and in production. Nor does it count towards dev's flush total, unless
+ * the job is new: new components that each owe a re-run can go on forever.
  *
  * Dev throws, so the loop gets fixed. Production must not hang either, but
  * throwing would abandon the unrelated jobs still in the queue. It refuses
@@ -89,6 +90,8 @@ let flushId = 0;
 let freshFrom = 0;
 // How often such jobs were queued during it.
 let freshEnqueues = 0;
+// Dev: re-runs that older jobs owed themselves during it (bounded by reactivity).
+let ownReruns = 0;
 let reported = false;
 
 /**
@@ -129,6 +132,7 @@ export function queueJob(job: SchedulerJob): void {
             );
         }
     }
+    if (__DEV__ && isFlushing && schedulingRerun && job.id < freshFrom) ownReruns++;
     job.queued = true;
     let lo = isFlushing ? flushIndex + 1 : 0;
     let hi = queue.length;
@@ -155,10 +159,11 @@ export function flushJobs(): void {
     flushId++;
     freshFrom = nextId;
     freshEnqueues = 0;
+    if (__DEV__) ownReruns = 0;
     reported = false;
     try {
         for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
-            if (__DEV__ && flushIndex >= MAX_FLUSH_JOBS) {
+            if (__DEV__ && flushIndex - ownReruns >= MAX_FLUSH_JOBS) {
                 // Runaway guard, fresh-mount shape (see the guard docs above).
                 throw new Error(
                     `Unbounded render flush: a single flush executed more than ` +
