@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.2] — 2026-12-23
+
+### Upgrading
+
+- Only for plugins that read `ComponentInstance.vnode`: it is now the
+  component's current vnode, no longer the one from its first render (#812). The
+  instance itself is still the same object for the component's whole life.
+
 ### Fixed
 
 - **`@sigx/runtime-core`: removed children can be garbage collected (#774).** A
@@ -16,9 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`@sigx/runtime-core`, `@sigx/server-renderer`: a component releases slot
   children that were removed (#812).** It kept the children of its first render
   in memory for as long as it was mounted, with everything their setup held, on
-  the client and after hydration. For plugins: `ComponentInstance.vnode` is now
-  the component's current vnode. It was the first one, with outdated props and
-  children after its parent re-rendered.
+  the client and after hydration.
 - **`@sigx/runtime-core`: `onUnmounted` no longer runs twice (#812).** It did for
   the content of a component that rendered `null` after its parent had
   re-rendered, when the component itself was removed later.
@@ -2316,7 +2322,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/signalxjs/core/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/signalxjs/core/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/signalxjs/core/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/signalxjs/core/compare/v1.0.1...v1.0.2
