@@ -28,7 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   hooks. A plugin without `claims` still sees every component.
 - **SSR writers for Velt builds (#770).** `ssrWriter`, `writeChild` and
   `renderFallback`, exported by `@sigx/server-renderer/server` under the
-  `"velt"` condition only. Node builds don't load them.
+  `"velt"` condition only. Node builds don't load them. A writer that throws
+  fails like a component whose render throws: its output is taken back, an
+  enclosing `errorScope` gets the error, and otherwise the error HTML replaces
+  it and its siblings render.
 
 ## [1.0.2] - 2026-12-18
 

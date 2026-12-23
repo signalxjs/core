@@ -164,14 +164,38 @@ export function renderNodeSync(
     buf: string[],
     state: RenderBufState
 ): void {
+    const prev = getCurrentInstance();
+    const threshold = state.threshold;
     const g = renderNode(element, ctx, parentCtx, appContext, buf, state);
     let r = g.next();
     while (!r.done) {
         if (r.value !== FLUSH) {
+            // The abandoned walk doesn't reach its own cleanup.
+            setCurrentInstance(prev);
+            state.threshold = threshold;
             throw new Error('[sigx] a component rendered by an SSR writer has a child that suspends');
         }
         r = g.next();
     }
+}
+
+/**
+ * @internal What the walk's component frame does with a throw, for a component whose SSR writer
+ * threw (`writers.ts` has rewound its output by then): an enclosing `errorScope` gets the error,
+ * otherwise this returns the HTML to write in the component's place.
+ */
+export function writerErrorFallback(
+    e: unknown,
+    ctx: SSRContext,
+    parentCtx: ComponentSetupContext | null,
+    componentName: string,
+    id: number
+): string {
+    // Already on its way to the scope that owns it.
+    if (e instanceof ScopeThrow) throw e;
+    const scope = findEnclosingScope(parentCtx);
+    if (scope) throw new ScopeThrow(e instanceof Error ? e : new Error(String(e)), scope);
+    return componentErrorFallback(e, ctx, componentName, id);
 }
 
 /** @internal What `createComponentState` built (exported for Velt builds' writer hook). */

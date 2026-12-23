@@ -209,6 +209,12 @@ export interface SSRContext {
      * `getBoundary(id)`.
      */
     _boundaries: Map<number, SSRBoundaryRecord>;
+
+    /**
+     * @internal What this request's plugins ask of components with an SSR
+     * writer (`writers.ts`). Set only in Velt builds.
+     */
+    _writerPlan?: unknown;
     /**
      * Boundary ids recorded but not yet emitted to the client. Records born
      * inside a deferred render are NOT in the shell table — each stream
