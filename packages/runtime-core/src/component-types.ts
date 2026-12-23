@@ -606,6 +606,16 @@ export type ComponentFactory<TCombined extends Record<string, any>, TRef, TSlots
     __name?: string;
     /** @internal Stable island identity based on file path (injected by sigxIslandsPlugin) */
     __islandId?: string;
+    /**
+     * @internal The `sigxResume()` transform's stamps (@sigx/resume): the
+     * component's resume id, its mode, and its extracted handler symbols.
+     * Declared so they are fields of the factory in Velt builds too.
+     */
+    __resumeId?: string;
+    /** @internal See `__resumeId`. */
+    __resumeMode?: string;
+    /** @internal See `__resumeId`. */
+    __resumeQrls?: string[];
     /** @internal Marks the `Defer` component for the server renderer (set in defer.ts) */
     __defer?: boolean;
     /**

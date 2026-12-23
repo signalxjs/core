@@ -6,6 +6,9 @@
 
 - **The plugin declares its `claims` (#770):** component types stamped
   `__resumeId`. Velt builds keep their SSR writers for every other component.
+- **A `"velt"` export condition (#771).** In a Velt build `resumePlugin()` is the
+  server half alone, without the client half Velt can't compile. Other builds
+  resolve the same entry as before.
 
 ## [1.0.0] - 2026-09-18
 

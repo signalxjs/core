@@ -353,7 +353,10 @@ export function createComponentState(
         __ssrCtx: ctx,
         __ssrId: id,
         _useAsync: serverUseAsync,
-        _useStream: serverUseStream
+        _useStream: serverUseStream,
+        // The slot a resume pack stamps with the boundary id (@sigx/resume's
+        // setup-context augmentation): part of the one shape, too.
+        $sigxB: undefined as string | undefined
     };
     let componentCtx: ComponentSetupContext = componentCtxInit as unknown as ComponentSetupContext;
 

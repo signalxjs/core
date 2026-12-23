@@ -42,6 +42,9 @@ export { mergeSSRPlugins, initPluginContext } from './plugin-setup';
 // boundary refresh, custom engines) see one barrel.
 export { SSR_PLUGINS_TOKEN, provideSSRPlugin, getSSRPlugins } from '../client/ssr-plugins';
 export type { StateSignalFn } from './state-signals';
+// The plugin types, for server-only consumers (the packs' server halves): the root entry also
+// carries the client half.
+export type { SSRPlugin, SSRPack, SSRComponentClaims } from '../plugin';
 export type {
     SSRBoundary,
     SSRBoundaryRecord,
