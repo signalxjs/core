@@ -359,7 +359,7 @@ describe('boundary hydrator', () => {
 
         /** The parent's vnode for the boundary child — the one a later patch touches. */
         function subTreeOf(vnode: any): any {
-            return vnode._subTreeRef?.current ?? vnode._subTree;
+            return vnode._subTreeRef?.current;
         }
 
         it('anchors the component that OWNS the wrapper on its real marker', async () => {

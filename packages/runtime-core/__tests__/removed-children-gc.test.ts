@@ -91,6 +91,8 @@ const Item = component<{ id: string; hold: (id: string) => object }>(({ props })
     return () => jsx('i', { title: (state as { id: string }).id });
 }) as any;
 
+const Box = component(({ slots }) => () => jsx('section', { children: slots.default?.() })) as any;
+
 describe('removed children are collected (#774)', () => {
     // The last is patched in the suffix pass, the first in the prefix pass.
     for (const kept of ['a', 'c', 'e']) {
@@ -108,6 +110,18 @@ describe('removed children are collected (#774)', () => {
     it('keyed components beside text', async () => {
         expect(await drop('c', (ids, hold) =>
             jsx('p', { children: ['before', ids.map((id) => jsx(Item, { id, hold, key: id })), 'after'] }))).toEqual(['c']);
+    });
+
+    it('keyed components in the default slot (#812)', async () => {
+        expect(await drop('c', (ids, hold) =>
+            jsx(Box, { children: ids.map((id) => jsx(Item, { id, hold, key: id })) }))).toEqual(['c']);
+    });
+
+    it('keyed components in a slot of the slots prop (#812)', async () => {
+        expect(await drop('c', (ids, hold) => {
+            const items = ids.map((id) => jsx(Item, { id, hold, key: id }));
+            return jsx(Box, { slots: { default: () => items } });
+        })).toEqual(['c']);
     });
 
     it('keyed elements', async () => {

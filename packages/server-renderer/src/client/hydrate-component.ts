@@ -251,6 +251,10 @@ export function hydrateComponent(
             { id: nextJobId() }
         );
 
+        // No function created in `hydrateComponent` may use `vnode`,
+        // `internalVNode` or `children`: this effect would keep the first slot
+        // children in memory with them (#812, as in runtime-core's mountComponent).
+        //
         // Create reactive effect - on first run, hydrate; on subsequent, use render()
         const componentEffect = effect(() => {
             const prevInstance = setCurrentInstance(componentCtx);
@@ -280,7 +284,6 @@ export function hydrateComponent(
                         const emptyNode = normalizeSubTree(null);
                         patch(prevSubTree, emptyNode, patchContainer);
                         subTreeRef.current = emptyNode;
-                        internalVNode._subTree = emptyNode;
                     }
                     return;
                 }
@@ -351,7 +354,6 @@ export function hydrateComponent(
                         mount(subTree, parent as Element, anchor || null);
                     }
                     subTreeRef.current = subTree;
-                    internalVNode._subTree = subTree;
                 } else {
                     // Subsequent renders - use patch directly like runtime-core does
                     if (prevSubTree) {
@@ -365,7 +367,6 @@ export function hydrateComponent(
                         mount(subTree, parent as Element, anchor || null);
                     }
                     subTreeRef.current = subTree;
-                    internalVNode._subTree = subTree;
                 }
             } finally {
                 setCurrentInstance(prevInstance);

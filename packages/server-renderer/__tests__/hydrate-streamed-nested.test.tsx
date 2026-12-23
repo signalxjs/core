@@ -100,7 +100,7 @@ function componentVNodes(rootVNode: any): Map<string, any> {
         if (!v || typeof v !== 'object') return;
         const name = typeof v.type === 'function' ? (v.type as any).__name : null;
         if (name && !found.has(name)) found.set(name, v);
-        const sub = v._subTreeRef?.current ?? v._subTree;
+        const sub = v._subTreeRef?.current;
         if (sub) visit(sub);
         if (Array.isArray(v.children)) v.children.forEach(visit);
     };

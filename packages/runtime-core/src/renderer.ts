@@ -3,7 +3,7 @@ import { effect, signal, untrack } from '@sigx/reactivity';
 import { withoutOwnerTracking, collectSetupScope, takeSetupDisposers } from '@sigx/reactivity/internals';
 import { ComponentSetupContext, setCurrentInstance, getCurrentInstance, MountContext, ViewFn, SetupFn } from './component.js';
 import { createPropsAccessor } from './utils/props-accessor.js';
-import { createSlots } from './utils/slots.js';
+import { createSlots, type InternalSlotsObject } from './utils/slots.js';
 import { normalizeSubTree } from './utils/normalize.js';
 import { VNODE } from './vnode-brand.js';
 import { applyContextExtensions } from './plugins.js';
@@ -199,6 +199,11 @@ function checkDuplicateKeys(children: VNode[]): void {
             seenKeys.add(keyStr);
         }
     }
+}
+
+/** `createSlots` outside `mountComponent`, whose scope must not hold `children`. */
+function createOwnerlessSlots(children: any, slotsFromProps: Record<string, any> | undefined): InternalSlotsObject {
+    return withoutOwnerTracking(() => createSlots(children, slotsFromProps));
 }
 
 export function createRenderer<HostNode = any, HostElement = any>(
@@ -422,8 +427,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
 
         // Handle component unmount - unmount its subTree
         if (isComponent(vnode.type)) {
-            // Use the shared subtree ref if available (handles stale _subTree after same-type patches)
-            const subTree = internalVNode._subTreeRef?.current ?? internalVNode._subTree;
+            const subTree = internalVNode._subTreeRef?.current;
             if (subTree) {
                 unmount(subTree, container);
             }
@@ -523,7 +527,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
         if (oldInternal._effect) {
             newVNode.dom = oldVNode.dom;
             newInternal._effect = oldInternal._effect;
-            newInternal._subTree = oldInternal._subTree;
             newInternal._subTreeRef = oldInternal._subTreeRef;
             newInternal._slots = oldInternal._slots;
             // Preserve the cleanup closure created during mountComponent.
@@ -534,6 +537,11 @@ export function createRenderer<HostNode = any, HostElement = any>(
             // Preserve the exposed-value snapshot so a later ref change can
             // hand the new ref the same value the original mount captured.
             newInternal._exposed = oldInternal._exposed;
+            // The instance lives as long as the component. Left on the first
+            // vnode, it would keep the first slot children in memory (#812).
+            // Hydrated components have none.
+            const instance = newInternal._instance = oldInternal._instance;
+            if (instance) instance.vnode = newVNode;
 
             const props = oldInternal._componentProps;
             newInternal._componentProps = props;
@@ -809,7 +817,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
         }
         if (isComponent(vnode.type)) {
             const internal = vnode as InternalVNode;
-            const sub = internal._subTreeRef?.current ?? internal._subTree;
+            const sub = internal._subTreeRef?.current;
             return (sub ? firstHostNode(sub) : null) ?? ((vnode.dom as HostNode) ?? null);
         }
         return (vnode.dom as HostNode) ?? null;
@@ -832,7 +840,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
         }
         if (isComponent(vnode.type)) {
             const internal = vnode as InternalVNode;
-            const sub = internal._subTreeRef?.current ?? internal._subTree;
+            const sub = internal._subTreeRef?.current;
             if (sub) moveVNode(sub, parent, anchor);
             if (vnode.dom) hostInsert(vnode.dom as HostNode, parent, anchor);
             return;
@@ -985,6 +993,13 @@ export function createRenderer<HostNode = any, HostElement = any>(
         }
     }
 
+    /**
+     * No function created in here may use `vnode`, `internalVNode`, `children`
+     * or `slotsFromProps`, not even one that is gone after the mount: V8 keeps
+     * one scope for all of them, and the render effect holds it for the
+     * component's whole life. It would keep the first slot children, also the
+     * removed ones, in memory (#812).
+     */
     function mountComponent(vnode: VNode, container: HostElement, before: HostNode | null, setup: SetupFn<any, any, any, any>, parentNS: boolean = false) {
         // No wrapper element - we render directly into the container
         // Use an anchor comment to track the component's position
@@ -1007,7 +1022,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
         internalVNode._componentProps = reactiveProps;
 
         // Create slots object from children and the slots prop
-        const slots = withoutOwnerTracking(() => createSlots(children, slotsFromProps));
+        const slots = createOwnerlessSlots(children, slotsFromProps);
         internalVNode._slots = slots;
 
         // Lifecycle hook lists are null until a hook is actually
@@ -1074,6 +1089,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
             ctx,
             vnode
         };
+        internalVNode._instance = componentInstance;
 
         const prev = setCurrentInstance(ctx);
         let renderFn: ViewFn | undefined;
@@ -1163,7 +1179,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
                         if (subTreeRef.current) {
                             unmount(subTreeRef.current, container);
                             subTreeRef.current = null;
-                            internalVNode._subTree = null;
                         }
                         return;
                     }
@@ -1190,7 +1205,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
                         mount(subTree, container, anchor, parentNS);
                     }
                     subTreeRef.current = subTree;
-                    internalVNode._subTree = subTree;
                 } catch (err) {
                     // Handle render errors
                     const handled = handleComponentError(currentAppContext, err as Error, componentInstance, 'render');

@@ -124,12 +124,11 @@ describe('Renderer - patch() same-type component', () => {
         expect(newVNode._effect).toBe(mockEffect);
     });
 
-    it('should transfer _subTree and _subTreeRef', () => {
+    it('should transfer _subTreeRef', () => {
         const subTree = makeComponentVNode();
         const subTreeRef = { current: subTree };
         const oldVNode = makeComponentVNode() as any;
         oldVNode._effect = { stop: vi.fn() };
-        oldVNode._subTree = subTree;
         oldVNode._subTreeRef = subTreeRef;
         oldVNode._componentProps = {};
         oldVNode._slots = makeSlotsRef();
@@ -139,8 +138,25 @@ describe('Renderer - patch() same-type component', () => {
 
         renderer.patch(oldVNode, newVNode, container as any);
 
-        expect(newVNode._subTree).toBe(subTree);
         expect(newVNode._subTreeRef).toBe(subTreeRef);
+    });
+
+    it('should point the instance plugins hold at the new VNode', () => {
+        const oldVNode = makeComponentVNode() as any;
+        const instance = { ctx: {}, vnode: oldVNode };
+        oldVNode._effect = { stop: vi.fn() };
+        oldVNode._instance = instance;
+        oldVNode._componentProps = {};
+        oldVNode._slots = makeSlotsRef();
+        oldVNode.dom = { id: 1 };
+
+        const newVNode = makeComponentVNode() as any;
+
+        renderer.patch(oldVNode, newVNode, container as any);
+
+        // The same object: plugins use it as a key.
+        expect(newVNode._instance).toBe(instance);
+        expect(instance.vnode).toBe(newVNode);
     });
 
     it('should transfer _slots and _componentProps', () => {

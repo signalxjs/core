@@ -23,7 +23,7 @@ export interface ComponentInstance {
     name?: string;
     /** The component's setup context with props, slots, emit, etc. */
     ctx: ComponentSetupContext;
-    /** The component's virtual node */
+    /** The component's current virtual node, replaced when its parent re-renders it */
     vnode: VNode;
 }
 
