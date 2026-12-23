@@ -446,15 +446,18 @@ describe('effect', () => {
 
             afterEach(() => {
                 vi.unstubAllEnvs();
+                vi.restoreAllMocks();
             });
 
             it('production: a self-writing scheduler effect stops, and still reacts later', () => {
                 vi.stubEnv('NODE_ENV', 'production');
+                const error = vi.spyOn(console, 'error').mockImplementation(() => {});
                 const { state, runs, start } = selfWriting();
                 start();
                 const first = runs.count;
                 expect(first).toBeGreaterThan(1);
                 expect(first).toBeLessThan(200);
+                expect(error).toHaveBeenCalledTimes(1);
                 state.v = 0;
                 expect(runs.count).toBeGreaterThan(first);
                 expect(runs.count - first).toBeLessThan(200);

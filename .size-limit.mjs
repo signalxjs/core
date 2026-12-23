@@ -87,13 +87,16 @@ export default [
     // the same move. 14.3 → 14.35 KB with #716: `mountedKeys()` on
     // /internals (~10 B), the live-reader query the dev server-function HMR
     // helper decides in-place-vs-reload on — the blob's key list cannot
-    // answer it. Sat at exactly the limit before.
-    // 14.35 → 15.15 KB with #764: the JSX runtime's SSR precompile exports
+    // answer it. Sat at exactly the limit before. 14.35 → 14.5 KB with #775:
+    // the render queue's runaway bound now exists in production too (~120 B:
+    // two counters, their limits and the console.error message), because a
+    // flush that never ends hangs the page.
+    // 14.5 → 15.15 KB with #764: the JSX runtime's SSR precompile exports
     // (jsxTemplate & co.) and the HTML serializers they share with the server
     // renderer, which moved here from @sigx/server-renderer. The fixture
     // namespace-re-exports everything, so it counts them; a client bundle
     // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
-    // Sat at 15.09 KB (14.97 KB before the dependency update in #754).
+    // Sat at 15.13 KB.
     limit: '15.15 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.

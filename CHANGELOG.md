@@ -35,6 +35,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`@sigx/runtime-core`: renders that write each other's dependencies no
+  longer hang a production build (#775).** The flush is synchronous and its
+  runaway guards existed only in dev, so two components whose renders each
+  write state the other reads (or renders that keep creating new ones) blocked
+  the page forever. Production now refuses the enqueue once one render has
+  been queued more than 128 times in a flush, or more than 100,000 renders
+  were queued while it ran. The loop ends, everything else in the queue still
+  renders, and one `console.error` per flush reports it; the looping
+  components show their last render. Dev still throws `Unbounded render
+  flush`, at lower limits.
 - **`@sigx/reactivity` / `@sigx/runtime-core`: a write to state an ancestor's
   render read, made while that render is still running, now re-renders the
   ancestor instead of being dropped (#739).** A component's first render mounts
@@ -46,7 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   write returns. It still never re-enters mid-run (#18). A render that writes
   its own dependency used to stop silently after one pass: in dev it now trips
   the runaway guard (`Unbounded render flush`), and in production it stops
-  after 128 owed re-runs in a row instead of looping. Plain effects (no
+  after 128 owed re-runs in a row, with a `console.error`, instead of looping. Plain effects (no
   `scheduler`) keep dropping re-entrant notifications. Observable changes: an
   ancestor renders one extra time in these cases, and workarounds that
   re-render on mount "if the state moved on during the mount" are no longer
