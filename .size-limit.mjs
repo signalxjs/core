@@ -91,7 +91,13 @@ export default [
     // the render queue's runaway bound now exists in production too (~120 B:
     // two counters, their limits and the console.error message), because a
     // flush that never ends hangs the page.
-    limit: '14.5 KB',
+    // 14.5 → 15.15 KB with #764: the JSX runtime's SSR precompile exports
+    // (jsxTemplate & co.) and the HTML serializers they share with the server
+    // renderer, which moved here from @sigx/server-renderer. The fixture
+    // namespace-re-exports everything, so it counts them; a client bundle
+    // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
+    // Sat at 15.13 KB.
+    limit: '15.15 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],
