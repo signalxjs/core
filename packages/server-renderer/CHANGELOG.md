@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - The renderer writes precompiled markup (#764): a `Template` vnode, made by
@@ -32,6 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   fails like a component whose render throws: its output is taken back, an
   enclosing `errorScope` gets the error, and otherwise the error HTML replaces
   it and its siblings render.
+
+### Changed
+
+- Streaming a large table on Node costs up to about 2% more than in 1.0.2 in
+  the first streams of a process; rendering to a string does not. Measurements
+  are on #764 and #772.
+- A component whose children name no slot no longer allocates a named-slot
+  dictionary (#765). Same slots, same order.
+- A render function returned by `setup()` is never taken for a promise (#768).
 
 ## [1.0.2] - 2026-12-18
 
