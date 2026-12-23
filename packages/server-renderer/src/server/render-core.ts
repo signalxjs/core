@@ -28,7 +28,7 @@ import {
     Comment,
     isComponent,
     isDirective,
-    isModel
+    Template
 } from 'sigx';
 import type { JSXElement, ComponentSetupContext, SlotsObject, DirectiveDefinition, AppContext } from 'sigx';
 import {
@@ -48,25 +48,23 @@ import {
     // Re-exported below so this module's surface is unchanged.
     parseStringStyle,
     markVNode,
+    escapeHtml,
+    camelToKebab,
+    stringifyStyle,
+    renderAttr,
 } from 'sigx/internals';
 export { parseStringStyle };
 import type { SSRContext, SSRErrorInfo } from './context';
 import type { ResolvedBoundary, SSRBoundaryRecord } from '../boundary';
 import { generateAppendScript } from './streaming';
 import { serializeBoundaryProps, getTypeHandlers } from './serialize';
-// `#escape-html`: this package's `escape-html.ts`, or in a Velt build `escape-html.velt.ts`
-// (package.json `imports`). Re-exported: `head.ts` and users import it from here.
-import { escapeHtml } from '#escape-html';
-export { escapeHtml };
 
 // ============= HTML Utilities =============
 
-/**
- * Cache for camelCase → kebab-case conversions (same properties repeat across
- * elements). Null prototype: a plain literal would resolve inherited keys like
- * 'constructor' through Object.prototype.
- */
-const kebabCache: Record<string, string> = Object.create(null);
+// Shared with the JSX runtime's SSR precompile exports (jsxEscape, jsxAttr),
+// so precompiled markup and walked vnodes render the same bytes. Re-exported
+// so this module's surface is unchanged.
+export { escapeHtml, camelToKebab, stringifyStyle };
 
 /**
  * Shared no-op for the per-component context slots that are inert on the
@@ -77,33 +75,6 @@ const NOOP = () => { };
 
 /** Void elements that cannot have children — hoisted to module scope as a Set for O(1) lookup */
 const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-
-/** @internal exported for direct unit tests only */
-export function camelToKebab(str: string): string {
-    // CSS custom properties (--foo) are already kebab-case
-    if (str.startsWith('--')) return str;
-    return kebabCache[str] ||= str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
-}
-
-// ============= Style Parsing =============
-
-
-/**
- * Serialize a style object to a CSS string.
- *
- * Uses for...in + string concat (avoids Object.entries/map/join allocations)
- * and cached kebab-case conversion.
- */
-export function stringifyStyle(style: Record<string, any>): string {
-    let ret = '';
-    for (const key in style) {
-        const value = style[key];
-        if (value != null && value !== '') {
-            ret += `${camelToKebab(key)}:${value};`;
-        }
-    }
-    return ret;
-}
 
 /**
  * Check if element will render as text content
@@ -667,40 +638,13 @@ function serializeOpenTagProps(vnode: VNode, appContext: AppContext | null): str
         ? { ...vnode.props, ...directiveSSRProps, style: mergeSSRStyles(vnode.props?.style, directiveSSRProps?.style) }
         : vnode.props;
 
-    // Serialize props
+    // Serialize props (one rule per attribute, shared with the JSX runtime's
+    // precompiled `jsxAttr`)
     for (const key in allProps) {
-        const value = allProps[key];
-        if (key === 'children' || key === 'key' || key === 'ref') continue;
-        if (key.startsWith('client:')) continue; // Skip client directives
-        if (key.startsWith('use:')) continue; // Skip element directives
-        // Configures the model directive; never rendered. The client has
-        // skipped this since forever (patchProp) — the server did not, so a
-        // props spread carrying it emitted modelModifiers="[object Object]"
-        // on the server and nothing on the client.
-        if (key === 'modelModifiers') continue;
-        // A two-way Model reaches props under its own name and would
-        // stringify to "[object Object]". Skipped on the client too.
-        if (isModel(value)) continue;
-        // Nullish/false values omit the attribute entirely — matching the
-        // client, where patchProp clears the style and removeAttribute-like
-        // semantics apply. Without this, an unset pass-through prop like
-        // style={props.style} stringified to style="undefined" (#98).
-        if (value == null || value === false) continue;
-
-        if (key === 'style') {
-            const styleString = typeof value === 'object'
-                ? stringifyStyle(value)
-                : String(value);
-            props += ` style="${escapeHtml(styleString)}"`;
-        } else if (key === 'className') {
-            props += ` class="${escapeHtml(typeof value === 'string' ? value : String(value))}"`;
-        } else if (key.startsWith('on')) {
-            // Skip event listeners on server
-        } else if (value === true) {
-            props += ` ${key}`;
-        } else {
-            props += ` ${key}="${escapeHtml(typeof value === 'string' ? value : String(value))}"`;
-        }
+        // `renderAttr` writes nothing for `children`. Skipped here because
+        // almost every element has it, and the call per element shows.
+        if (key === 'children') continue;
+        props += renderAttr(key, allProps[key]);
     }
 
     return props;
@@ -737,6 +681,25 @@ interface RenderBufState {
      * emission into the same DOM parent was text".
      */
     lastWasText: boolean;
+}
+
+/**
+ * One string of a precompiled `Template` (`jsxTemplate`). The compiler wrote
+ * the markup and the `<!--t-->` separators inside it; at its edges the walk's
+ * text state decides, as for any node: a non-empty string starts with text
+ * unless it starts with `<`, and ends with text unless it ends with `>`
+ * (escaped text contains neither; separators and placeholders are comments).
+ * An empty string is no node at all.
+ */
+function emitTemplateString(s: string, buf: string[], state: RenderBufState): void {
+    if (s.length === 0) return;
+    if (state.lastWasText && s.charCodeAt(0) !== 60 /* < */) {
+        buf.push('<!--t-->');
+        state.len += 8;
+    }
+    buf.push(s);
+    state.len += s.length;
+    state.lastWasText = s.charCodeAt(s.length - 1) !== 62 /* > */;
 }
 
 /**
@@ -827,8 +790,28 @@ function syncSubtreeWorker(
         return true;
     }
 
+    // After the host elements, which are most of any tree
+    if (vnode.type === Template) return syncTemplate(vnode, appContext, buf, state);
+
     // Components (and anything unrecognized) need the full generator walk
     return false;
+}
+
+/** A precompiled `Template` of the sync fast path: its strings, and its slots between them. */
+function syncTemplate(
+    vnode: VNode,
+    appContext: AppContext | null,
+    buf: string[],
+    state: RenderBufState
+): boolean {
+    const strings = vnode.strings!;
+    const slots = vnode.children;
+    for (let i = 0; i < slots.length; i++) {
+        emitTemplateString(strings[i], buf, state);
+        if (!syncSubtreeWorker(slots[i], appContext, buf, state)) return false;
+    }
+    emitTemplateString(strings[slots.length], buf, state);
+    return true;
 }
 
 /**
@@ -955,6 +938,23 @@ function* renderNode(
                 yield FLUSH;
             }
         }
+        return;
+    }
+
+    if (vnode.type === Template) {
+        const strings = vnode.strings!;
+        const slots = vnode.children;
+        for (let i = 0; i < slots.length; i++) {
+            emitTemplateString(strings[i], buf, state);
+            const slot = slots[i];
+            if (!renderSyncSubtree(slot, appContext, buf, state)) {
+                yield* renderNode(slot, ctx, parentCtx, appContext, buf, state);
+            } else if (state.len >= state.threshold) {
+                yield FLUSH;
+            }
+        }
+        emitTemplateString(strings[slots.length], buf, state);
+        if (state.len >= state.threshold) yield FLUSH;
         return;
     }
 

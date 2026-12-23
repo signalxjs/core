@@ -134,6 +134,32 @@ describe('client-only bundle layering guarantees', () => {
     });
 });
 
+describe('SSR precompile exports stay out of client bundles', () => {
+    // jsxVoidElements, jsxRuntimeAttributes, jsxEscape's `&amp;` and jsxAttr's renderAttr
+    const PRECOMPILE_MARKERS = ['area base br col embed', 'modelModifiers use:', '&amp;', 'function renderAttr'];
+
+    it('an app built with jsx() ships none of them', async () => {
+        const output = await bundleClientApp(`
+            import { component, render } from 'sigx';
+            import { jsx } from 'sigx/jsx-runtime';
+            const App = component(() => () => jsx('p', { class: 'a', children: 'x' }));
+            render(jsx(App as any, {}), document.getElementById('app')!);
+        `);
+        for (const marker of PRECOMPILE_MARKERS) expect(output).not.toContain(marker);
+        for (const name of ['jsxTemplate', 'jsxEscape', 'jsxAttr', 'jsxSoleChild']) {
+            expect(output).not.toContain(`function ${name}`);
+        }
+    });
+
+    it('using them pulls them in (positive control)', async () => {
+        const output = await bundleClientApp(`
+            import * as rt from 'sigx/jsx-runtime';
+            console.log(rt.jsxAttr('a', 1), rt.jsxVoidElements, rt.jsxRuntimeAttributes);
+        `);
+        for (const marker of PRECOMPILE_MARKERS) expect(output).toContain(marker);
+    });
+});
+
 describe('production bundle strips dev-only warnings', () => {
     it('a production-define bundle carries no dev warning strings', async () => {
         // minifySyntax models the minify step every production build runs:
