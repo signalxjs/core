@@ -21,7 +21,9 @@ export default [
     // only what can loop (sits at 20.07 KB, 20.00 KB before it). The version
     // stamp alone moves the brotli size by up to ~75 B, so 20 KB would fail at
     // the next release anyway.
-    limit: '20.1 KB',
+    // 20.1 → 20.2 KB with #798: a length check in normalizeChild (sat at
+    // 20.10 KB), plus room for the version stamp.
+    limit: '20.2 KB',
     modifyEsbuildConfig: resolveProdDists,
   },
   {
@@ -104,7 +106,9 @@ export default [
     // 15.15 → 15.25 KB before 1.1.0: about 80 B for the render loop bounds (sat
     // at 15.21 KB), the rest is air. The version stamp alone moves the brotli size
     // by up to ~75 B (measured with six version strings).
-    limit: '15.25 KB',
+    // 15.25 → 15.35 KB with #798: a length check in normalizeChild (sat at
+    // 15.25 KB), plus room for the version stamp.
+    limit: '15.35 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],
