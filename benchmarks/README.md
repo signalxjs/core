@@ -274,6 +274,10 @@ different directories differed by 7% on `parent re-render, 1000 children`. Each
 round in `rounds.json` says whether it was `swapped`. The swap renames the two
 directories, so they must be on one filesystem; `ab.ts` puts them back at the end.
 
+And **three fresh processes per side and round**, whose median is the round's
+result (`--processes`). Other load on the machine can slow a row by half for
+seconds, longer than the row runs in one process.
+
 A row is only called `improved`/`regressed` when **every round agrees in sign**
 (a sign test at p = 2⁻ᴿ, ~3% at the default R=5) **and** the median delta clears
 both 3% and the row's own run-to-run spread. A side whose spread exceeds 10%
