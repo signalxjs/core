@@ -12,7 +12,10 @@
  * 
  * @param type - The intrinsic element type (e.g., 'input', 'select')
  * @param props - The props object being built (mutable)
- * @param modelBinding - The [stateObj, key] tuple for the model binding
+ * @param modelBinding - The [stateObj, key] tuple for the model binding: read and
+ *   write `stateObj[key]`. For a model that is handed on (`model={props.model}`)
+ *   it is `[model, 'value']`, so the write reaches the caller's listener and
+ *   modifiers; the name of the state's own property is not visible then.
  * @param originalProps - The original props from JSX (read-only)
  * @returns true if handled (skip generic fallback), false to use generic fallback
  */

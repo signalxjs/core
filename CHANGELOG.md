@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Upgrading
+
+- `onUpdate:modelValue` and `modelModifiers` set on a component that hands its
+  model on to a native element now take effect (#818): the listener is called,
+  and `trim`, `number` or a custom modifier changes what is stored. For a model
+  made with `createModel(tuple, handler)`, only the handler writes; one that
+  rejects a value is now obeyed.
+- A component that reached the caller's listener with a wrapper of its own must
+  drop it: `onUpdate:modelValue={v => props['onUpdate:modelValue']?.(v)}` beside
+  `model={props.model}` now calls the listener twice and applies the modifiers
+  twice. `model={props.model}` alone is enough.
+- Only for a model processor: for a handed-on model it gets the model and the key
+  `value`, no longer the state object and the name of its property.
+
+### Fixed
+
+- **`@sigx/runtime-core`: a model handed on to a native element keeps its
+  listener and modifiers (#818).** `<input model={props.model}>` in a component
+  wrote the state directly, past the caller's `onUpdate:modelValue` and
+  `modelModifiers`. Writes now go through the model's own handler, for every
+  form control and for processors registered by others. A listener set where the
+  model is handed on was dropped too, also with `model:name`; it is now called
+  after the caller's.
+
 ## [1.1.2] — 2026-12-23
 
 ### Upgrading
