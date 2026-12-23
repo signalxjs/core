@@ -86,15 +86,45 @@ describe('a model handed on to a native element', () => {
         expect(calls).toEqual(['outer b', 'middle b']);
     });
 
-    it('calls the caller once when a component passes its own onUpdate:modelValue along', () => {
-        const state = signal({ v: 'a' });
-        const onUpdate = vi.fn();
-        const Leaf = wrap(p => <input {...{ model: p.model, 'onUpdate:modelValue': p['onUpdate:modelValue'] }} />);
-        const Middle = wrap(p => <Leaf model={p.model} {...{ 'onUpdate:modelValue': p['onUpdate:modelValue'] }} />);
-        render(<Middle model={() => state.v} {...{ 'onUpdate:modelValue': onUpdate }} />, host);
-        enter('b');
-        expect(state.v).toBe('b');
-        expect(onUpdate.mock.calls).toEqual([['b']]);
+    for (const depth of [1, 2]) {
+        it(`calls the caller once when ${depth} component(s) pass their own onUpdate:modelValue along`, () => {
+            const off = registerModelModifier('addA', { transform: v => v + 'A' });
+            try {
+                const state = signal({ v: '' });
+                const onUpdate = vi.fn();
+                const Leaf = wrap(p => <input {...{ model: p.model, 'onUpdate:modelValue': p['onUpdate:modelValue'] }} />);
+                const Middle = wrap(p => <Leaf model={p.model} {...{ 'onUpdate:modelValue': p['onUpdate:modelValue'] }} />);
+                const Comp = depth === 1 ? Leaf : Middle;
+                render(<Comp {...{ model: () => state.v, modelModifiers: { addA: true }, 'onUpdate:modelValue': onUpdate }} />, host);
+                enter('b');
+                expect(state.v).toBe('bA');
+                expect(onUpdate.mock.calls).toEqual([['bA']]);
+            } finally { off(); }
+        });
+    }
+
+    it("goes through the model's handler when the bound object has an onUpdate:<key> of its own", () => {
+        const off = registerModelModifier('addA', { transform: v => v + 'A' });
+        try {
+            const own = vi.fn();
+            const listener = vi.fn();
+            const bound = { v: '', 'onUpdate:v': own };
+            const Field = wrap(p => <input {...{ model: p.model }} />);
+            render(<Field {...{ model: [bound, 'v'], modelModifiers: { addA: true }, 'onUpdate:modelValue': listener }} />, host);
+            enter('b');
+            expect(own.mock.calls).toEqual([['bA']]);
+            expect(listener.mock.calls).toEqual([['bA']]);
+        } finally { off(); }
+    });
+
+    it('array checkbox: the caller hears the new array, the element its own boolean', () => {
+        const state = signal({ v: ['a'] });
+        const outer = vi.fn(), inner = vi.fn();
+        const Field = wrap(p => <input type="checkbox" value="b" {...{ model: p.model, 'onUpdate:modelValue': inner } as any} />);
+        render(<Field model={() => state.v} {...{ 'onUpdate:modelValue': outer }} />, host);
+        enter(true, 'input', 'change');
+        expect(outer.mock.calls).toEqual([[['a', 'b']]]);
+        expect(inner.mock.calls).toEqual([[true]]);
     });
 
     it('a handler that refuses the value keeps the state as it was', () => {
