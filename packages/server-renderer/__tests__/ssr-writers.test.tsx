@@ -369,6 +369,19 @@ describe('a writer that throws is isolated like a component that throws', () => 
         expect(ids).toEqual([1, 1, 2, 2]);
     });
 
+    it('the known difference: ids of children written before the throw are not given out again', async () => {
+        const Holder = component(() => () => { throw new Error('boom'); }, { name: 'Holder' });
+        const tree = () => <main><Holder /><Item label="after" /></main>;
+        const walk = await createSSR().render(tree());
+        ssrWriter(Holder, (_p, w) => {
+            writeChild(w, Item, { label: 'x' }, itemW);
+            throw new Error('boom');
+        });
+        const fast = await createSSR().render(tree());
+        expect(walk).toContain('after</li><!--$c:2-->');
+        expect(fast).toBe(walk.replace('<!--$c:2-->', '<!--$c:3-->'));
+    });
+
     it('undoes what a fallback child had registered', async () => {
         const Late = component<{ n: number }>((ctx) => () => <s>{ctx.props.n}</s>, { name: 'Late' });
         const island: SSRPlugin = {
