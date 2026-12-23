@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **`@sigx/runtime-core`: a `computed` child that returns an array renders every
+  item (#800).** Beside siblings only the first item was rendered:
+  `<p><b/>{computed(() => ['x', 'y'])}</p>` gave `<p><b></b>x</p>` and now gives
+  `xy`, on the client and the server. As an only child it always rendered all of
+  them. Code that relied on the first item alone returns that item instead of
+  the array. The list keeps its items' nodes as it grows and shrinks, as a plain
+  array does.
+
 ### Fixed
 
 - **`@sigx/server-renderer`, `@sigx/server`, `@sigx/runtime-dom`: no reads past

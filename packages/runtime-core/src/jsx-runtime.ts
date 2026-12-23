@@ -88,6 +88,15 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
     return [];
 }
 
+/**
+ * A computed's value as if it stood there itself: a list becomes a Fragment
+ * and null a comment, like a plain child (#800). Its own function so that
+ * `normalizeChild`, which runs for every child, does not call itself for it.
+ */
+function computedChild(value: JSXChild): VNode {
+    return normalizeChild(value);
+}
+
 /** One child of an element with several, as `normalizeChildren` maps each. */
 export function normalizeChild(c: JSXChild): VNode {
     if (c == null || c === false || c === true) {
@@ -97,10 +106,7 @@ export function normalizeChild(c: JSXChild): VNode {
         return createTextVNode(c);
     }
     if (isComputed(c)) {
-        // null and false normalize to no child at all, and on Velt an index past
-        // the end is an error, not undefined.
-        const inner = normalizeChildren(c.value as JSXChild);
-        return inner.length > 0 ? inner[0] : createCommentVNode();
+        return computedChild(c.value as JSXChild);
     }
     if (Array.isArray(c)) {
         // Always a Fragment, regardless of length: the same array child
