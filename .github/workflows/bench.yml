@@ -22,7 +22,8 @@ name: Bench
 # touched no package source at all, that read as +3.7%, +5.9% and +6.6% on three
 # rows. Rounds alternate and counterbalance (even rounds base-first, odd rounds
 # head-first) so a linear drift cancels in the paired deltas instead of accruing
-# to one side, and a row is only called `improved`/`regressed` when every round
+# to one side, the two builds swap directories every second round because where a
+# build lives changes its speed (#803), and a row is only called `improved`/`regressed` when every round
 # agrees in sign AND the median delta clears the row's own run-to-run spread.
 # A local null run — the same checkout on both sides — produced medians of
 # -37.7% and -15.1% that the spread rule correctly refused to call.

@@ -251,8 +251,8 @@ pnpm bench:ssr         # full comparative SSR bench: equivalence check, then sig
                        #   - `bench-smoke` (ci.yml, hosted, merge queue): correctness only. Adapter
                        #     rot, byte counts, --require-baseline-rows. Machine-independent.
                        #   - `bench-ab` (bench.yml, hosted): two refs measured INTERLEAVED across
-                       #     rounds (even rounds base-first, odd head-first), commented as a
-                       #     verdict. Needs no baseline and survives a change of hardware.
+                       #     rounds (even rounds base-first, odd head-first; the two builds swap
+                       #     directories every second round, #803), commented as a verdict. Needs no baseline and survives a change of hardware.
                        #     On a PR it never fails — read the table and decide.
                        #     A row reads `improved`/`regressed` only when every round agrees in
                        #     sign AND the median delta clears both 3% and the row's own spread;

@@ -268,6 +268,12 @@ time. So the rounds alternate, and the alternation is **counterbalanced** —
 even rounds base-first, odd rounds head-first — so a linear drift carries
 equal and opposite bias in the two orders and cancels in the paired deltas.
 
+The two checkouts also **swap directories every second round** (#803). A build
+runs faster or slower depending on where it lives: two identical copies in
+different directories differed by 7% on `parent re-render, 1000 children`. Each
+round in `rounds.json` says whether it was `swapped`. The swap renames the two
+directories, so they must be on one filesystem; `ab.ts` puts them back at the end.
+
 A row is only called `improved`/`regressed` when **every round agrees in sign**
 (a sign test at p = 2⁻ᴿ, ~3% at the default R=5) **and** the median delta clears
 both 3% and the row's own run-to-run spread. A side whose spread exceeds 10%

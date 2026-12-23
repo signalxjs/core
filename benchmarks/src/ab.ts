@@ -22,6 +22,13 @@
  * never swaps would leave base systematically earlier in every round and
  * reproduce the original bias in miniature.
  *
+ * The two checkouts also SWAP DIRECTORIES every second round (#803). A build is
+ * faster or slower depending on where it lives: two identical copies differed
+ * by 7 % on one row, and a side that never moved kept that on its account in
+ * every round. Every second round, not every round, so that each directory gets
+ * both orders. The swap is a rename, so nothing is rebuilt; both directories
+ * must be on one filesystem.
+ *
  * Each side runs ITS OWN quick.ts, from its own checkout, exactly as the
  * previous job did. The base ref is an arbitrary older commit whose suite need
  * not contain benches the head introduces, and rows that exist on only one side
@@ -48,6 +55,8 @@ interface RoundResult {
     index: number;
     /** The order this round actually ran in — counterbalancing is data, not a convention. */
     order: Side[];
+    /** Whether the two checkouts had traded directories in this round. */
+    swapped: boolean;
     base: unknown;
     head: unknown;
 }
@@ -110,27 +119,50 @@ function measure(side: Side, dir: string, round: number): unknown {
     return JSON.parse(fs.readFileSync(resultFile, 'utf8'));
 }
 
+/** Trade the two checkouts' directories. Its own inverse. */
+function swapDirs(a: string, b: string): void {
+    const aside = `${b}.ab-swap`;
+    fs.renameSync(a, aside);
+    fs.renameSync(b, a);
+    fs.renameSync(aside, b);
+}
+
 function main(): void {
-    const baseDir = requireDir('base-dir');
-    const headDir = requireDir('head-dir');
-    const out = argValue('out');
-    if (!out) fail('missing --out=<path>');
+    // Resolved, because a relative path would follow the working directory when
+    // that is one of the two that move.
+    const baseDir = path.resolve(requireDir('base-dir'));
+    const headDir = path.resolve(requireDir('head-dir'));
+    const outArg = argValue('out');
+    if (!outArg) fail('missing --out=<path>');
+    const out = path.resolve(outArg);
     const totalRounds = rounds();
 
-    console.log(`[ab] ${totalRounds} interleaved rounds, counterbalanced (even rounds base-first, odd rounds head-first)`);
+    console.log(`[ab] ${totalRounds} interleaved rounds, counterbalanced (even rounds base-first, odd rounds head-first), directories swapped every second round`);
     console.log(`[ab] base: ${baseDir}`);
     console.log(`[ab] head: ${headDir}`);
 
     const results: RoundResult[] = [];
+    let swapped = false;
+    const placeSides = (wanted: boolean): void => {
+        if (wanted === swapped) return;
+        swapDirs(baseDir, headDir);
+        swapped = wanted;
+    };
+    // Also on fail(), which exits: whatever runs next expects both checkouts
+    // where it put them.
+    process.on('exit', () => placeSides(false));
+
     for (let round = 0; round < totalRounds; round++) {
         const order: Side[] = round % 2 === 0 ? ['base', 'head'] : ['head', 'base'];
+        placeSides(round % 4 >= 2);
         const payloads: Partial<Record<Side, unknown>> = {};
         for (const side of order) {
-            payloads[side] = measure(side, side === 'base' ? baseDir : headDir, round);
+            payloads[side] = measure(side, (side === 'base') !== swapped ? baseDir : headDir, round);
         }
-        results.push({ index: round, order, base: payloads.base, head: payloads.head });
+        results.push({ index: round, order, swapped, base: payloads.base, head: payloads.head });
     }
 
+    placeSides(false);
     fs.writeFileSync(out, JSON.stringify({ rounds: results }, null, 2));
     console.log(`\n[ab] wrote ${out} (${results.length} rounds)`);
 }
