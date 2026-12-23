@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.4] — 2026-12-24
+
 ### Upgrading
 
 - Code that builds vnode objects by hand (`{ type, props, key, children, dom }`)
@@ -14,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - If your production page logs the warning about two copies of a sigx package, fix
   that first: one copy no longer renders the other's elements.
 
-### Fixed
+### Security
 
 - **An object that isn't a vnode is no longer rendered when it is used as a
   child (#825).** In development there is a warning. This is the same for a
@@ -2363,7 +2365,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/signalxjs/core/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/signalxjs/core/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/signalxjs/core/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/signalxjs/core/compare/v1.1.0...v1.1.1
