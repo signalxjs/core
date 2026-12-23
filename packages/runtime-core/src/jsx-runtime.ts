@@ -202,6 +202,33 @@ function warnNoOpModifiers(
 }
 
 /**
+ * The write-back for a model that is handed on: the handler that came with it,
+ * then the listener set where it is handed on. That listener is skipped when it
+ * IS the handler, which is what a component finds under `onUpdate:*` in its own
+ * props and may have passed along with the model.
+ */
+function forwardModelWrite(handler: (v: any) => void, listener: unknown): (v: any) => void {
+    if (typeof listener !== 'function' || listener === handler) return handler;
+    return (v: any) => {
+        handler(v);
+        listener(v);
+    };
+}
+
+/**
+ * What a model processor gets as the bound object of a handed-on model: reads
+ * are the bound property's, a write goes to the model's handler. Processors
+ * write `obj[key]`, and on the real object that would skip the caller's
+ * `onUpdate:*` listener and modifiers.
+ */
+function forwardedModelTarget(obj: any, key: string, handler: (v: any) => void): Record<string, any> {
+    return {
+        get [key]() { return obj[key]; },
+        set [key](v: any) { handler(v); },
+    };
+}
+
+/**
  * Create a JSX element - this is the core function called by TSX transpilation
  */
 export function jsx(
@@ -297,11 +324,19 @@ export function jsx(
 
                 if (tuple) {
                     const [stateObj, stateKey] = tuple;
+                    const existingHandler = processedProps["onUpdate:modelValue"];
                     let handled = false;
+                    let processorTuple = tuple;
 
-                    // Create update handler if not forwarding
-                    if (!updateHandler) {
-                        const existingHandler = processedProps["onUpdate:modelValue"];
+                    if (updateHandler) {
+                        if (typeof type === "string") {
+                            // A processor calls the element's own listener itself.
+                            processorTuple = [forwardedModelTarget(stateObj, stateKey, updateHandler), stateKey];
+                            if (existingHandler === updateHandler) delete processedProps["onUpdate:modelValue"];
+                        }
+                        updateHandler = forwardModelWrite(updateHandler, existingHandler);
+                    } else {
+                        // Create update handler if not forwarding
                         updateHandler = (v: any) => {
                             const customHandler = (stateObj as any)[`onUpdate:${stateKey}`];
                             if (typeof customHandler === "function") {
@@ -318,7 +353,7 @@ export function jsx(
                     // (e.g., DOM checkbox/radio). First returning true wins.
                     if (typeof type === "string") {
                         for (const processor of getModelProcessors()) {
-                            if (processor(type, processedProps, tuple, props)) {
+                            if (processor(type, processedProps, processorTuple, props)) {
                                 handled = true;
                                 break;
                             }
@@ -386,9 +421,12 @@ export function jsx(
                     const [stateObj, stateKey] = tuple;
                     const eventName = `onUpdate:${name}`;
 
-                    // Create update handler if not forwarding
-                    if (!updateHandler) {
-                        const existingHandler = processedProps[eventName];
+                    const existingHandler = processedProps[eventName];
+
+                    if (updateHandler) {
+                        updateHandler = forwardModelWrite(updateHandler, existingHandler);
+                    } else {
+                        // Create update handler if not forwarding
                         updateHandler = (v: any) => {
                             const customHandler = (stateObj as any)[`onUpdate:${stateKey}`];
                             if (typeof customHandler === "function") {
