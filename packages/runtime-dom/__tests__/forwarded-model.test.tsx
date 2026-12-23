@@ -103,14 +103,14 @@ describe('a model handed on to a native element', () => {
         });
     }
 
-    it("goes through the model's handler when the bound object has an onUpdate:<key> of its own", () => {
+    for (const key of ['v', 'value']) it(`goes through the model's handler when the bound object has an onUpdate:${key} of its own`, () => {
         const off = registerModelModifier('addA', { transform: v => v + 'A' });
         try {
             const own = vi.fn();
             const listener = vi.fn();
-            const bound = { v: '', 'onUpdate:v': own };
+            const bound = { [key]: '', [`onUpdate:${key}`]: own };
             const Field = wrap(p => <input {...{ model: p.model }} />);
-            render(<Field {...{ model: [bound, 'v'], modelModifiers: { addA: true }, 'onUpdate:modelValue': listener }} />, host);
+            render(<Field {...{ model: [bound, key], modelModifiers: { addA: true }, 'onUpdate:modelValue': listener }} />, host);
             enter('b');
             expect(own.mock.calls).toEqual([['bA']]);
             expect(listener.mock.calls).toEqual([['bA']]);

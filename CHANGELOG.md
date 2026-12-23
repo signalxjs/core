@@ -17,8 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   drop it: `onUpdate:modelValue={v => props['onUpdate:modelValue']?.(v)}` beside
   `model={props.model}` now calls the listener twice and applies the modifiers
   twice. `model={props.model}` alone is enough.
-- Only for a model processor: for a handed-on model it gets a stand-in with just
-  the bound property, no longer the state object itself.
+- Only for a model processor: for a handed-on model it gets the model and the key
+  `value`, no longer the state object and the name of its property.
 
 ### Fixed
 

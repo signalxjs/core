@@ -216,19 +216,6 @@ function forwardModelWrite(handler: (v: any) => void, listener: unknown): (v: an
 }
 
 /**
- * What a model processor gets as the bound object of a handed-on model: reads
- * are the bound property's, a write goes to the model's handler. Processors
- * write `obj[key]`, and on the real object that would skip the caller's
- * `onUpdate:*` listener and modifiers.
- */
-function forwardedModelTarget(obj: any, key: string, handler: (v: any) => void): Record<string, any> {
-    return {
-        get [key]() { return obj[key]; },
-        set [key](v: any) { handler(v); },
-    };
-}
-
-/**
  * Create a JSX element - this is the core function called by TSX transpilation
  */
 export function jsx(
@@ -330,8 +317,10 @@ export function jsx(
 
                     if (updateHandler) {
                         if (typeof type === "string") {
-                            // A processor calls the element's own listener itself.
-                            processorTuple = [forwardedModelTarget(stateObj, stateKey, updateHandler), stateKey];
+                            // Processors write `obj[key]`. On the state itself that would skip the
+                            // caller's listener and modifiers; the model's `value` goes through its
+                            // handler. The element's own listener is called by the processor.
+                            processorTuple = [modelBinding, 'value'];
                             if (existingHandler === updateHandler) delete processedProps["onUpdate:modelValue"];
                         }
                         updateHandler = forwardModelWrite(updateHandler, existingHandler);
