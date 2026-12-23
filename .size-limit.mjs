@@ -108,7 +108,9 @@ export default [
     // by up to ~75 B (measured with six version strings).
     // 15.25 → 15.35 KB with #798: a length check in normalizeChild (sat at
     // 15.25 KB), plus room for the version stamp.
-    limit: '15.35 KB',
+    // 15.35 → 15.45 KB with #825: a child is checked for being a vnode (sits at
+    // 15.35 KB), plus room for the version stamp.
+    limit: '15.45 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],
@@ -164,7 +166,9 @@ export default [
     // 13.95 → 14 KB with #796: length checks before two reads that can be past the
     // end (the fetch handler's platform, a directive without a value); sat at
     // 13.96 KB.
-    limit: '14 KB',
+    // 14 → 14.1 KB with #825: a component's result is checked for being a vnode
+    // (sits at 13.99 KB), plus room for the version stamp.
+    limit: '14.1 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*', 'node:stream'],
   },
   {

@@ -958,14 +958,7 @@ function* emitStreamPlaceholder(
  */
 function accepted(value: any): any {
     if (typeof value !== 'object' || value === null || isVNode(value)) return value;
-    if (Array.isArray(value)) {
-        // The array itself unless an item changes: that is nearly every render.
-        for (let i = 0; i < value.length; i++) {
-            const item = accepted(value[i]);
-            if (item !== value[i]) return [...value.slice(0, i), item, ...value.slice(i + 1).map(accepted)];
-        }
-        return value;
-    }
+    if (Array.isArray(value)) return value.map(accepted);
     if (isComputed(value)) return value;
     if (__DEV__) warnNotAChild();
     return null;
