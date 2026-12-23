@@ -231,8 +231,8 @@ Settings → Rules → Rulesets → New branch ruleset:
   packages move forward too.
 - **Everything published, the post-wave verification failed anyway**
   (`✅ Published: 14 packages` followed by `❌ <pkg>@latest = <old>` for a
-  few): the registry's replicas were still catching up when the job read
-  them (#723 — v1.0.0 and v1.0.1 both did this). Confirm with
+  few): npm hadn't shown them yet. The check waits up to ten minutes for the
+  whole wave (#810), so this should be rare. Confirm with
   `npm view <pkg> dist-tags --prefer-online`, then re-run the failed job:
   `gh run rerun <run-id> --failed`. `publish.js` skips every
   already-published version, re-verifies, and the `github-release` and
