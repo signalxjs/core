@@ -230,4 +230,49 @@ describe('focus preservation during patch', () => {
         expect(document.activeElement).toBe(input);
         expect(button.disabled).toBe(false);
     });
+
+    // restoreFocus lets focus/blur through (#739), so these handlers write
+    // state the running render read, from inside its own patch.
+    it.each(['development', 'production'])('settles when a focus handler writes state during the restore (%s)', (env) => {
+        vi.stubEnv('NODE_ENV', env);
+        try {
+            const state = signal({ focused: false, focusEvents: 0 });
+            let renders = 0;
+
+            const App = component(() => () => {
+                renders++;
+                return jsx('div', {
+                    children: [
+                        jsx('input', {
+                            type: 'text',
+                            onFocus: () => { state.focused = true; state.focusEvents++; },
+                            onBlur: () => { state.focused = false; },
+                        }),
+                        jsx('button', { className: state.focused ? 'active' : 'inactive' }),
+                        jsx('span', { children: String(state.focusEvents) })
+                    ]
+                });
+            });
+
+            render(jsx(App, {}), container);
+            const input = container.querySelector('input') as HTMLInputElement;
+            input.focus();
+
+            // One user focus, one restore after the button's class patch stole it.
+            expect(state.focusEvents).toBe(2);
+            expect(document.activeElement).toBe(input);
+            expect(state.focused).toBe(true);
+            // The DOM shows the writes made during the restore.
+            expect(container.querySelector('button')!.className).toBe('active');
+            expect(container.querySelector('span')!.textContent).toBe('2');
+
+            // Settled: an unrelated write renders exactly once more.
+            const before = renders;
+            state.focusEvents = 10;
+            expect(renders).toBe(before + 1);
+            expect(document.activeElement).toBe(input);
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
 });
