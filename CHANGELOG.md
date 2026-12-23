@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.3] — 2026-12-23
+
 ### Upgrading
 
 - `onUpdate:modelValue` and `modelModifiers` set on a component that hands its
@@ -2346,7 +2348,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/signalxjs/core/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/signalxjs/core/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/signalxjs/core/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/signalxjs/core/compare/v1.0.2...v1.1.0
