@@ -14,12 +14,14 @@ export type { ModelProcessor } from './platform.js';
 export { createModel, isModel, type Model } from './model.js';
 
 export type VNode = {
-    type: string | typeof Fragment | typeof Text | typeof Comment | Function;
+    type: string | typeof Fragment | typeof Text | typeof Comment | typeof Template | Function;
     props: Record<string, any>;
     key: string | number | null;
     children: VNode[];
     dom: any | null;
     text?: string | number;
+    /** A `Template`'s markup: `strings[i]`, then `children[i]`, then the last string. */
+    strings?: string[];
     parent?: VNode | null;
     cleanup?: () => void;
 };
@@ -36,6 +38,11 @@ interface JSXProps {
 export const Fragment = Symbol.for('sigx.Fragment');
 export const Text = Symbol.for('sigx.Text');
 export const Comment = Symbol.for('sigx.Comment');
+/**
+ * Precompiled server markup (`jsxTemplate`, ./jsx-precompile.ts): HTML
+ * strings with child vnodes between them. Only the server renderer reads it.
+ */
+export const Template = Symbol.for('sigx.Template');
 
 // Shared singletons to avoid per-call allocations.
 // Not frozen — V8 optimizes regular objects/arrays better than frozen ones.
@@ -81,7 +88,8 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
     return [];
 }
 
-function normalizeChild(c: JSXChild): VNode {
+/** One child of an element with several, as `normalizeChildren` maps each. */
+export function normalizeChild(c: JSXChild): VNode {
     if (c == null || c === false || c === true) {
         return createCommentVNode();
     }

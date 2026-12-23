@@ -38,6 +38,8 @@ export default defineConfig({
             '@sigx/serialize/stringify': resolve(__dirname, 'packages/serialize/src/stringify.ts'),
             '@sigx/serialize': resolve(__dirname, 'packages/serialize/src/index.ts'),
             '@sigx/runtime-core/internals': resolve(__dirname, 'packages/runtime-core/src/internals.ts'),
+            '@sigx/runtime-core/jsx-runtime': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
+            '@sigx/runtime-core/jsx-dev-runtime': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
             '@sigx/runtime-core': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
             '@sigx/runtime-dom/internals': resolve(__dirname, 'packages/runtime-dom/src/internals.ts'),
             '@sigx/runtime-dom/platform': resolve(__dirname, 'packages/runtime-dom/src/platform.ts'),
