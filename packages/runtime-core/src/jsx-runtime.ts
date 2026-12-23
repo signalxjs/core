@@ -78,15 +78,15 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
         return [createTextVNode(children)];
     }
 
-    if (isVNode(children as VNode)) {
-        return [children as VNode];
-    }
-
     if (Array.isArray(children)) {
         // Use map (not flatMap) to preserve sibling positions.
         // Falsy items become Comment placeholders so positional diffing
         // doesn't shift sibling indices when conditionals toggle.
         return children.map(normalizeChild);
+    }
+
+    if (typeof children === 'object' && isVNode(children as VNode)) {
+        return [children as VNode];
     }
 
     if (__DEV__ && typeof children === 'object') warnNotAChild();
@@ -120,7 +120,7 @@ export function normalizeChild(c: JSXChild): VNode {
         // reconciler remounts every item (#658).
         return { type: Fragment, props: EMPTY_PROPS, key: null, children: normalizeChildren(c), dom: null, [VNODE]: true } as VNode;
     }
-    if (isVNode(c as VNode)) {
+    if (typeof c === 'object' && isVNode(c as VNode)) {
         return c as VNode;
     }
     if (__DEV__ && typeof c === 'object') warnNotAChild();

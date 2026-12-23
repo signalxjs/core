@@ -112,6 +112,38 @@ describe('a root that is not a vnode', () => {
     });
 });
 
+describe('the other kinds of value', () => {
+    const values: [string, () => any, string][] = [
+        ['a function', () => () => 'x', ''],
+        ['a string', () => 'text', 'text'],
+        ['a number', () => 7, '7'],
+        ['true', () => true, ''],
+        ['a plain object', () => plain(), ''],
+    ];
+
+    it.each(values)('%s as a child', async (_name, value, expected) => {
+        for (const put of [places['a single child'], places['a child among others'], places['an item of a list']]) {
+            const target = document.createElement('div');
+            render(put(value()), target);
+            const around = put === places['a single child'] ? ['<p>', '</p>'] : ['<p>a', '<u>z</u></p>'];
+            expect(markup(target.innerHTML)).toBe(around.join(expected));
+            expect(markup(await renderToString(put(value())))).toBe(around.join(expected));
+        }
+    });
+
+    it.each(values)('%s as a root', async (_name, value, expected) => {
+        render(value(), container);
+        expect(markup(container.innerHTML)).toBe(expected);
+        expect(markup(await renderToString(value()))).toBe(expected);
+    });
+
+    it.each(values)("%s as a component's result", async (_name, value, expected) => {
+        render(<Returns content={value()} />, container);
+        expect(markup(container.innerHTML)).toBe(expected);
+        expect(markup(await renderToString(<Returns content={value()} />))).toBe(expected);
+    });
+});
+
 describe('precompiled server markup', () => {
     it('leaves the object out', async () => {
         expect(await renderToString(jsxTemplate(['<p>', '</p>'], [plain()]))).toBe('<p><!----></p>');
