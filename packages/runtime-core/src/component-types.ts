@@ -608,6 +608,12 @@ export type ComponentFactory<TCombined extends Record<string, any>, TRef, TSlots
     __islandId?: string;
     /** @internal Marks the `Defer` component for the server renderer (set in defer.ts) */
     __defer?: boolean;
+    /**
+     * @internal The component's SSR writer, attached by `ssrWriter` in Velt builds of the server
+     * renderer (`@sigx/server-renderer/server`'s `"velt"` condition). It writes the component's
+     * HTML from its props, or returns false to have sigx render it.
+     */
+    __ssr?: (props: Record<string, any>, w: any) => boolean;
     /** @internal Type brand for props */
     __props: StripInternalMarkers<TCombined>;
     /** @internal Type brand for events */

@@ -184,6 +184,27 @@ need lives behind underscore fields or internals imports (#416):
   and hydration hooks) and the app plugin (`install(app)` registers it
   via `provideSSRPlugin(app._context, pack)`).
 
+### Claims (Velt builds)
+
+A Velt build can give a component an SSR writer, which writes its HTML without
+running setup or building vnodes. A plugin with component hooks
+(`resolveBoundary`, `transformComponentContext`, `afterRenderComponent`) says
+which components they act on, so the others keep their writer:
+
+```ts
+server: {
+    claims: {
+        component: (type) => type === Chart, // by the component's type
+        callSite: (props) => 'data-track' in props, // or by its props
+    },
+    // …hooks
+}
+```
+
+Claim every component the hooks change: they aren't called for a written
+component that no declaring plugin claims. Without `claims` they run for every
+component. Node builds never read this.
+
 ## The eager scheduler vs the lazy hydration core
 
 Client-side selective hydration is split in two, so deferred pages execute

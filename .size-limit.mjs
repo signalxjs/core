@@ -145,6 +145,11 @@ export default [
     // 13.9 → 13.95 KB with #765: the named-slot dictionary is made by the
     // first child that names a slot instead of once per component (a null
     // start value, a guard and a lazy create); sat at 13.93 KB.
+    // Still 13.95 KB with #770: #764 moved the HTML serializers to
+    // @sigx/runtime-core, which makes room for the walk's seam for Velt
+    // builds' SSR writers (the hook test after the component id, the hook's
+    // handed-back boundary and setup context, and whether a transform kept
+    // the context's props and slots); sat at 13.92 KB.
     limit: '13.95 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*', 'node:stream'],
   },

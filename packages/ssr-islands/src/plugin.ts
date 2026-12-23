@@ -144,6 +144,12 @@ export function islandsPlugin(options?: IslandsPluginOptions): SSRPack {
         },
 
         server: {
+            // The component hooks act on islands only: call sites with a
+            // client:* directive (Velt builds' SSR writers read this).
+            claims: {
+                callSite: (props: Record<string, any>) => getHydrationDirective(props) !== null
+            },
+
             setup(ctx: SSRContext) {
                 ctx.setPluginData<IslandsPluginData>(PLUGIN_NAME, {
                     signalMaps: new Map()
