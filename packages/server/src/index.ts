@@ -281,7 +281,9 @@ function createServerFn(options: ServerFnOptions<unknown, unknown>): ServerFnCal
         if (args.length > 1) {
             throw new ServerFnError(400, 'server functions take a single input argument');
         }
-        let input = args[0];
+        // Called without input there is no args[0], and on Velt an index past
+        // the end is an error, not undefined.
+        let input = args.length > 0 ? args[0] : undefined;
         if (options.input) {
             let result = options.input['~standard'].validate(input);
             if (result instanceof Promise) result = await result;
@@ -535,7 +537,7 @@ function createServerStream<T>(options: ServerStreamOptions<unknown, T>): Server
         if (args.length > 1) {
             throw new ServerFnError(400, 'server functions take a single input argument');
         }
-        let value = args[0];
+        let value = args.length > 0 ? args[0] : undefined; // as in serverFn
         if (input) {
             let result = input['~standard'].validate(value);
             if (result instanceof Promise) result = await result;

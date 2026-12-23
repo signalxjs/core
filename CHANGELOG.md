@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@sigx/server-renderer`, `@sigx/server`, `@sigx/runtime-dom`: no reads past
+  the end of an argument list (#796).** A fetch handler called without a
+  platform, a server function called without input and a directive given as
+  `[directive]` read an element that isn't there. JavaScript gives `undefined`,
+  so nothing changes on Node or in browsers; a Velt build stopped there.
+
 ## [1.1.0] — 2026-12-23
 
 ### Added

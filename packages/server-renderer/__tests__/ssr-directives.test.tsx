@@ -10,6 +10,15 @@ import { defineDirective, defineApp, component } from 'sigx';
 import { renderToString } from '../src/server/index';
 
 describe('SSR directives', () => {
+    it('passes undefined to a directive given without a value', async () => {
+        const seen: unknown[] = [];
+        const dir = defineDirective({
+            getSSRProps(binding: { value: unknown }) { seen.push(binding.value); return { id: 'd' }; }
+        });
+        expect(await renderToString(<div use:test={[dir] as any}>Content</div>)).toContain('id="d"');
+        expect(seen).toEqual([undefined]);
+    });
+
     it('should not render use:* as HTML attributes', async () => {
         const dir = defineDirective<string>({
             mounted() {}

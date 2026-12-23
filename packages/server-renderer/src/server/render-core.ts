@@ -700,7 +700,7 @@ function serializeOpenTagProps(vnode: VNode, appContext: AppContext | null): str
                     isDirective(propValue[0])
                 ) {
                     def = propValue[0];
-                    value = propValue[1];
+                    value = propValue.length > 1 ? propValue[1] : undefined; // `[directive]`: past the end is an error on Velt
                 } else {
                     // Try to resolve by name:
                     // 1. Built-in directives (always available, e.g., 'show')
