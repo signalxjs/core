@@ -1102,7 +1102,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
             const setupResult = collectSetupScope(() => untrack(() => setup(ctx)));
             setupDisposers = takeSetupDisposers();
             // Async setup is only supported on server - check for promise
-            if (setupResult && typeof (setupResult as any).then === 'function') {
+            if (setupResult && typeof setupResult !== 'function' && typeof (setupResult as any).then === 'function') {
                 throw asyncSetupClientError(componentName ?? 'anonymous');
             }
             renderFn = setupResult as ViewFn;
@@ -1263,7 +1263,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
                             runDisposers(takeSetupDisposers());
                             throw e;
                         }
-                        if (setupResult && typeof (setupResult as any).then === 'function') {
+                        if (setupResult && typeof setupResult !== 'function' && typeof (setupResult as any).then === 'function') {
                             throw asyncSetupClientError(componentName ?? 'anonymous');
                         }
                         ctx.renderFn = applyErrorScope(ctx, setupResult as ViewFn);
