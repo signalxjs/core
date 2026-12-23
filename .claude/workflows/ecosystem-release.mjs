@@ -321,8 +321,9 @@ Steps:
 7. Open the PR (reference the issue so it auto-closes), request Copilot review via the
    requested_reviewers API (\`-f 'reviewers[]=copilot-pull-request-reviewer[bot]'\`), address
    every actionable comment, RESOLVE every inline thread over GraphQL (unresolved threads
-   block the merge), then merge per the repo's AGENTS.md — consumer repos have no merge
-   queue: \`gh pr merge <pr> --squash --subject "<title> (#<pr>)" --body "<body>"\`.
+   block the merge), then queue it per the repo's AGENTS.md — consumer repos have a merge
+   queue: \`gh pr merge <pr> --squash --auto\` (the PR's title and body become the commit
+   message). Wait until it has merged.
 
 Then apply the autonomy rule EXACTLY:
 
