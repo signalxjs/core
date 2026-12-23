@@ -6,15 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-23
+
+### Upgrading
+
+- If a `computed` child returns an array and you relied on only its first item
+  being rendered, return that item instead: `computed(() => items[0])` (#800).
+
 ### Changed
 
 - **`@sigx/runtime-core`: a `computed` child that returns an array renders every
   item (#800).** Beside siblings only the first item was rendered:
   `<p><b/>{computed(() => ['x', 'y'])}</p>` gave `<p><b></b>x</p>` and now gives
   `xy`, on the client and the server. As an only child it always rendered all of
-  them. Code that relied on the first item alone returns that item instead of
-  the array. The list keeps its items' nodes as it grows and shrinks, as a plain
-  array does.
+  them. The list keeps its items' nodes as it grows and shrinks, as a plain array
+  does.
 
 ### Fixed
 
@@ -2293,7 +2299,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/signalxjs/core/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/signalxjs/core/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/signalxjs/core/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/signalxjs/core/compare/v1.0.0...v1.0.1
