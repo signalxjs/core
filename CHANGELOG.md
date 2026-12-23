@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Upgrading
+
+- Code that builds vnode objects by hand (`{ type, props, key, children, dom }`)
+  must create them with `jsx()` instead. A copy of a vnode (`{ ...vnode }`) still
+  works.
+
+### Fixed
+
+- **An object that isn't a vnode is no longer rendered when it is used as a
+  child (#825).** In development there is a warning. This is the same for a component's
+  result, a slot and a root, on the client, on the server and in hydration.
+
 ## [1.1.3] — 2026-12-23
 
 ### Upgrading

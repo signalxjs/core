@@ -27,6 +27,7 @@ import {
     Text,
     Comment,
     isComponent,
+    isComputed,
     isDirective,
     Template
 } from 'sigx';
@@ -48,6 +49,8 @@ import {
     // Re-exported below so this module's surface is unchanged.
     parseStringStyle,
     markVNode,
+    isVNode,
+    warnNotAChild,
     escapeHtml,
     camelToKebab,
     stringifyStyle,
@@ -170,7 +173,7 @@ export function renderNodeSync(
 ): void {
     const prev = getCurrentInstance();
     const threshold = state.threshold;
-    const g = renderNode(element, ctx, parentCtx, appContext, buf, state);
+    const g = renderNode(accepted(element), ctx, parentCtx, appContext, buf, state);
     let r = g.next();
     while (!r.done) {
         if (r.value !== FLUSH) {
@@ -940,11 +943,32 @@ function* emitStreamPlaceholder(
     state.len += open.length;
     state.lastWasText = false;
     if (content != null) {
-        yield* renderNode(content, ctx, parentContext, appContext, buf, state);
+        yield* renderNode(accepted(content), ctx, parentContext, appContext, buf, state);
     }
     buf.push('</div>');
     state.len += 6;
     state.lastWasText = false;
+}
+
+/**
+ * What the walk may render of a value that did not come through `jsx()`: a
+ * component's result, a fallback, a root. An object that is not a vnode counts
+ * as `null`, as `normalizeSubTree` and `normalizeChild` treat it on the client.
+ * The walk itself does not check: a vnode's `children` are normalized.
+ */
+function accepted(value: any): any {
+    if (typeof value !== 'object' || value === null || isVNode(value)) return value;
+    if (Array.isArray(value)) {
+        // The array itself unless an item changes: that is nearly every render.
+        for (let i = 0; i < value.length; i++) {
+            const item = accepted(value[i]);
+            if (item !== value[i]) return [...value.slice(0, i), item, ...value.slice(i + 1).map(accepted)];
+        }
+        return value;
+    }
+    if (isComputed(value)) return value;
+    if (__DEV__) warnNotAChild();
+    return null;
 }
 
 /**
@@ -956,7 +980,7 @@ function* emitStreamPlaceholder(
  * nothing at all).
  */
 function fragmentOf(items: JSXElement[]): VNode {
-    return markVNode({ type: Fragment, props: {}, key: null, children: items as VNode[], dom: null } as VNode);
+    return markVNode({ type: Fragment, props: {}, key: null, children: accepted(items) as VNode[], dom: null } as VNode);
 }
 
 /** Rollback wrapper: on bail-out, restores buf/state to the entry marks. */
@@ -1195,7 +1219,7 @@ function* renderNode(
             state.lastWasText = false;
             if (boundary.fallback) {
                 try {
-                    yield* renderNode(boundary.fallback(), ctx, parentCtx, appContext, buf, state);
+                    yield* renderNode(accepted(boundary.fallback()), ctx, parentCtx, appContext, buf, state);
                 } catch (e) {
                     const skipName = (vnode.type as any).__name || 'Anonymous';
                     const fallbackHtml = componentErrorFallback(e, ctx, skipName, id);
@@ -1294,10 +1318,10 @@ function* renderNode(
                         // (rfc-ssr-platform §1) — instead of the initial-state
                         // pass. Rendered under the parent (it is the plugin's
                         // content, not the component's).
-                        yield* renderNode(boundary.fallback(), ctx, parentCtx, appContext, buf, state);
+                        yield* renderNode(accepted(boundary.fallback()), ctx, parentCtx, appContext, buf, state);
                     } else if (renderFn) {
                         // Render with initial state (before data loads)
-                        const result = (renderFn as () => any)();
+                        const result = accepted((renderFn as () => any)());
                         if (result) {
                             if (Array.isArray(result)) {
                                 for (const item of result) {
@@ -1354,7 +1378,7 @@ function* renderNode(
                     yield { p: Promise.all(ssrLoads) };
 
                     if (renderFn) {
-                        const result = (renderFn as () => any)();
+                        const result = accepted((renderFn as () => any)());
                         if (result) {
                             if (Array.isArray(result)) {
                                 for (const item of result) {
@@ -1371,7 +1395,7 @@ function* renderNode(
             } else {
                 // No async loads — render synchronously
                 if (renderFn) {
-                    const result = (renderFn as () => any)();
+                    const result = accepted((renderFn as () => any)());
                     if (result) {
                         if (Array.isArray(result)) {
                             for (const item of result) {
@@ -1442,7 +1466,7 @@ function* renderNode(
                     // wires the client's retry to a real remount.
                     const retryNoop = () => { /* remounts after hydration */ };
                     try {
-                        yield* renderNode(ownScopeNow.fallback(raw, retryNoop), ctx, componentCtx, appContext, buf, state);
+                        yield* renderNode(accepted(ownScopeNow.fallback(raw, retryNoop)), ctx, componentCtx, appContext, buf, state);
                     } catch (fallbackErr) {
                         const fallbackHtml = componentErrorFallback(fallbackErr, ctx, componentName, id);
                         if (fallbackHtml) {
@@ -1590,7 +1614,7 @@ export async function* renderToChunks(
     // Flushes reset only buf/len below — lastWasText is walk state and must
     // survive chunk boundaries (text in chunk N+1 can follow text in chunk N).
     const state: RenderBufState = { len: 0, threshold: STREAM_FLUSH_THRESHOLD, lastWasText: false };
-    const gen = renderNode(element, ctx, parentCtx, appContext, buf, state);
+    const gen = renderNode(accepted(element), ctx, parentCtx, appContext, buf, state);
 
     let result = gen.next();
     while (!result.done) {
@@ -1649,7 +1673,7 @@ export async function renderVNodeToString(element: JSXElement, ctx: SSRContext, 
     // A component's render function can return a raw array (the walker has
     // no branch for one — it would render NOTHING); deferred renders hand
     // such results straight here. Wrap in a Fragment so the walk consumes it.
-    if (Array.isArray(element)) element = fragmentOf(element);
+    element = Array.isArray(element) ? fragmentOf(element) : accepted(element);
     const buf: string[] = [];
     const state: RenderBufState = { len: 0, threshold: Infinity, inDefer: opts?.inDefer, lastWasText: false };
     const gen = renderNode(element, ctx, parentCtx, appContext, buf, state);

@@ -33,9 +33,10 @@ export type { SchedulerJob } from './scheduler.js';
 export { createPropsAccessor } from './utils/props-accessor.js';
 // The vnode brand (#274): a vnode built outside runtime-core (server-renderer's
 // fragment/text/boundary roots) is stamped with `markVNode` so the props
-// accessor recognises it. Detection stays inside runtime-core (rfc-1.0 §4.7)
-// and the symbol itself is not exported anywhere.
-export { markVNode } from './vnode-brand.js';
+// accessor and the renderers recognise it. `isVNode` is what the server
+// renderer accepts a view's result with. The symbol itself is not exported
+// anywhere (rfc-1.0 §4.7).
+export { markVNode, isVNode, warnNotAChild } from './vnode-brand.js';
 export { createSlots, invokeFunctionChildren, invokeSlotFn, namedSlotFor } from './utils/slots.js';
 export type { InternalSlotsObject } from './utils/slots.js';
 export { normalizeSubTree } from './utils/normalize.js';

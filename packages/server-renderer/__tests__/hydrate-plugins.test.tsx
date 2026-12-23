@@ -18,6 +18,7 @@ import {
     TestCounter,
     nextTick
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 beforeEach(() => {
     clearClientPlugins();
@@ -47,7 +48,7 @@ describe('hydrate() — plugin hooks', () => {
         const originalHTML = container.innerHTML;
 
         hydrate(
-            { type: 'div', props: { class: 'replaced' }, key: null, children: [], dom: null },
+            markVNode({ type: 'div', props: { class: 'replaced' }, key: null, children: [], dom: null }),
             container
         );
 
@@ -74,7 +75,7 @@ describe('hydrate() — plugin hooks', () => {
 
         container = createSSRContainer('<div class="hello"></div>');
         hydrate(
-            { type: 'div', props: { class: 'hello' }, key: null, children: [], dom: null },
+            markVNode({ type: 'div', props: { class: 'hello' }, key: null, children: [], dom: null }),
             container
         );
 
@@ -115,7 +116,7 @@ describe('hydrate() — plugin hooks', () => {
         });
 
         container = createSSRContainer('<div></div>');
-        hydrate({ type: 'div', props: {}, key: null, children: [], dom: null }, container);
+        hydrate(markVNode({ type: 'div', props: {}, key: null, children: [], dom: null }), container);
 
         expect(order).toEqual(['before:first', 'before:second', 'after:first', 'after:second']);
     });

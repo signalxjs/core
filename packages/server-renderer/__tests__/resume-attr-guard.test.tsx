@@ -8,10 +8,11 @@
 
 import { describe, it, expect } from 'vitest';
 import { renderToString } from '../src/index';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 describe('prop serialization contract (resume pack dependency)', () => {
     it('renders data-sigx-* string props verbatim and drops on* props', async () => {
-        const vnode = {
+        const vnode = markVNode({
             type: 'button',
             props: {
                 onClick: () => {},
@@ -22,7 +23,7 @@ describe('prop serialization contract (resume pack dependency)', () => {
             key: null,
             children: ['go'],
             dom: null
-        } as any;
+        }) as any;
 
         const html = await renderToString(vnode);
         expect(html).toContain('data-sigx-on:click="Counter_click_ab12cd34"');
@@ -32,13 +33,13 @@ describe('prop serialization contract (resume pack dependency)', () => {
     });
 
     it('escapes attribute values (QRL values are attacker-adjacent strings)', async () => {
-        const vnode = {
+        const vnode = markVNode({
             type: 'button',
             props: { 'data-sigx-on:click': '"><script>alert(1)</script>' },
             key: null,
             children: [],
             dom: null
-        } as any;
+        }) as any;
 
         const html = await renderToString(vnode);
         expect(html).not.toContain('<script>alert');

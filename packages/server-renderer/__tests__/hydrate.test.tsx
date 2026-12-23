@@ -19,6 +19,7 @@ import {
     TestText,
     TestButton
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 describe('hydrate()', () => {
     let container: HTMLDivElement;
@@ -41,20 +42,20 @@ describe('hydrate()', () => {
             const originalDiv = container.firstChild as HTMLElement;
 
             // Create matching VNode
-            const vnode = {
+            const vnode = markVNode({
                 type: 'div',
                 props: { class: 'hello' },
                 key: null,
-                children: [{
+                children: [markVNode({
                     type: Text,
                     props: {},
                     key: null,
                     children: [],
                     dom: null,
                     text: 'Hello World'
-                }],
+                })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -70,20 +71,20 @@ describe('hydrate()', () => {
 
             const handleClick = vi.fn();
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'button',
                 props: { class: 'btn', onClick: handleClick },
                 key: null,
-                children: [{
+                children: [markVNode({
                     type: Text,
                     props: {},
                     key: null,
                     children: [],
                     dom: null,
                     text: 'Click me'
-                }],
+                })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -97,14 +98,14 @@ describe('hydrate()', () => {
         it('should handle text nodes correctly', async () => {
             container = createSSRContainer('Hello World');
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Text,
                 props: {},
                 key: null,
                 children: [],
                 dom: null,
                 text: 'Hello World'
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -115,16 +116,16 @@ describe('hydrate()', () => {
         it('should handle multiple text nodes with separators', async () => {
             container = createSSRContainer(`Hello${ssrTextSeparator()}World`);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Fragment,
                 props: {},
                 key: null,
                 children: [
-                    { type: Text, props: {}, key: null, children: [], dom: null, text: 'Hello' },
-                    { type: Text, props: {}, key: null, children: [], dom: null, text: 'World' }
+                    markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'Hello' }),
+                    markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'World' })
                 ],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -136,35 +137,35 @@ describe('hydrate()', () => {
         it('should handle Fragment VNodes', async () => {
             container = createSSRContainer('<span>A</span><span>B</span><span>C</span>');
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Fragment,
                 props: {},
                 key: null,
                 children: [
-                    {
+                    markVNode({
                         type: 'span',
                         props: {},
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'A' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'A' })],
                         dom: null
-                    },
-                    {
+                    }),
+                    markVNode({
                         type: 'span',
                         props: {},
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'B' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'B' })],
                         dom: null
-                    },
-                    {
+                    }),
+                    markVNode({
                         type: 'span',
                         props: {},
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'C' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'C' })],
                         dom: null
-                    }
+                    })
                 ],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -181,25 +182,25 @@ describe('hydrate()', () => {
             const innerDiv = outerDiv.firstChild as HTMLElement;
             const span = innerDiv.firstChild as HTMLElement;
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'div',
                 props: { class: 'outer' },
                 key: null,
-                children: [{
+                children: [markVNode({
                     type: 'div',
                     props: { class: 'inner' },
                     key: null,
-                    children: [{
+                    children: [markVNode({
                         type: 'span',
                         props: {},
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'Nested' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'Nested' })],
                         dom: null
-                    }],
+                    })],
                     dom: null
-                }],
+                })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -217,13 +218,13 @@ describe('hydrate()', () => {
             const ssrHtml = ssrComponentMarkers(1, '<div class="counter"><span class="count">0</span><button>+</button></div>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: TestCounter,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -244,13 +245,13 @@ describe('hydrate()', () => {
             const ssrHtml = ssrComponentMarkers(1, '<div class="counter"><span class="count">5</span><button>+</button></div>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: TestCounterWithProps,
                 props: { initial: 5 },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -263,13 +264,13 @@ describe('hydrate()', () => {
             const ssrHtml = ssrComponentMarkers(1, '<button class="test-button" data-clicked="false">Click Me</button>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: TestButton,
                 props: { label: 'Click Me' },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -298,13 +299,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'OuterWrapper' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: OuterWrapper,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -320,13 +321,13 @@ describe('hydrate()', () => {
 
             container = createSSRContainer('<div class="ref-target">Content</div>');
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'div',
                 props: { class: 'ref-target', ref: (el: Element | null) => { refElement = el; } },
                 key: null,
-                children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'Content' }],
+                children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'Content' })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -340,13 +341,13 @@ describe('hydrate()', () => {
 
             container = createSSRContainer('<span class="ref-obj">Text</span>');
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'span',
                 props: { class: 'ref-obj', ref: refObj },
                 key: null,
-                children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'Text' }],
+                children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'Text' })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -368,35 +369,35 @@ describe('hydrate()', () => {
 
             const select = container.firstChild as HTMLSelectElement;
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'select',
                 props: { value: 'b' },
                 key: null,
                 children: [
-                    {
+                    markVNode({
                         type: 'option',
                         props: { value: 'a' },
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'A' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'A' })],
                         dom: null
-                    },
-                    {
+                    }),
+                    markVNode({
                         type: 'option',
                         props: { value: 'b' },
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'B' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'B' })],
                         dom: null
-                    },
-                    {
+                    }),
+                    markVNode({
                         type: 'option',
                         props: { value: 'c' },
                         key: null,
-                        children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'C' }],
+                        children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'C' })],
                         dom: null
-                    }
+                    })
                 ],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -411,13 +412,13 @@ describe('hydrate()', () => {
 
             const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-            const vnode = {
+            const vnode = markVNode({
                 type: 'div', // Expecting div but got span
                 props: {},
                 key: null,
-                children: [{ type: Text, props: {}, key: null, children: [], dom: null, text: 'Wrong type' }],
+                children: [markVNode({ type: Text, props: {}, key: null, children: [], dom: null, text: 'Wrong type' })],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -461,13 +462,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'PageComponent' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: PageComponent,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -501,13 +502,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'Layout' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Layout,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -534,13 +535,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'Page' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Page,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -583,13 +584,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'Header' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Header,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -614,13 +615,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'Btn' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Btn,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -644,13 +645,13 @@ describe('hydrate()', () => {
                 );
             }, { name: 'Btn' });
 
-            const vnode = {
+            const vnode = markVNode({
                 type: Btn,
                 props: {},
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await nextTick();
@@ -676,13 +677,13 @@ describe('reactive updates after hydration', () => {
         const ssrHtml = ssrComponentMarkers(1, '<div class="counter"><span class="count">0</span><button>+</button></div>');
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: TestCounter,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();

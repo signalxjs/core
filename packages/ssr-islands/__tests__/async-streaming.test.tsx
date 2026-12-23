@@ -21,6 +21,7 @@ import {
     nextTick
 } from './test-utils';
 import type { SSRSignalFn } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 describe('async streaming hydration', () => {
     let container: HTMLDivElement;
@@ -291,13 +292,13 @@ describe('async streaming hydration', () => {
             );
 
             hydrate(
-                {
+                markVNode({
                     type: AutoRegComponent,
                     props: { 'client:load': true },
                     key: null,
                     children: [],
                     dom: null
-                },
+                }),
                 container
             );
             await nextTick();

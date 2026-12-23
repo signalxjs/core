@@ -5,6 +5,7 @@ import { toNodeStream } from '../src/node';
 import { createSSRContext } from '../src/server/context';
 import type { SSRPlugin } from '../src/plugin';
 import { TestText } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 async function collectReadable(stream: import('node:stream').Readable): Promise<string> {
     let out = '';
@@ -91,13 +92,13 @@ describe('createSSR.render — sync fast path with plugin getInjectedHTML', () =
 describe('createSSR.render — sync-fail → async fallback', () => {
     it('falls back to the async generator path when setup() returns a Promise', async () => {
         const AsyncComp = component(() => {
-            return Promise.resolve(() => ({
+            return Promise.resolve(() => (markVNode({
                 type: 'span',
                 props: { class: 'async-rendered' },
                 key: null,
                 children: [],
                 dom: null
-            } as any));
+            }) as any));
         }, { name: 'AsyncComp' });
 
         const ssr = createSSR();
@@ -111,13 +112,13 @@ describe('createSSR.render — sync-fail → async fallback', () => {
                 await Promise.resolve();
                 return 'loaded';
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'span',
                 props: { 'data-state': data.value ?? 'pending' },
                 key: null,
                 children: [],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'Loaded' });
 
         const ssr = createSSR();
@@ -133,13 +134,13 @@ describe('createSSR.renderChunks via toNodeStream — async chunk streaming', ()
                 await Promise.resolve();
                 return 'resolved';
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'div',
                 props: { class: 'async-target' },
                 key: null,
                 children: [data.value ?? 'placeholder'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'AsyncStream' });
 
         const ssr = createSSR();
@@ -156,13 +157,13 @@ describe('createSSR.renderChunks via toNodeStream — async chunk streaming', ()
                 await Promise.resolve();
                 return 'resolved';
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'span',
                 props: { class: 'aug' },
                 key: null,
                 children: [ready.value ?? 'placeholder'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'Aug' });
 
         const plugin: SSRPlugin = {
@@ -213,13 +214,13 @@ describe('streamAllAsyncChunks — soft data error inside core promise', () => {
             const data = useData('internals-fail', async () => {
                 throw new Error('load-fail');
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'div',
                 props: { class: 'placeholder-content' },
                 key: null,
                 children: [data.error ? `failed: ${data.error.message}` : 'loading'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'Failing' });
 
         const ssr = createSSR();
