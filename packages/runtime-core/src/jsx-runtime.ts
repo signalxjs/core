@@ -97,7 +97,10 @@ export function normalizeChild(c: JSXChild): VNode {
         return createTextVNode(c);
     }
     if (isComputed(c)) {
-        return normalizeChildren(c.value as JSXChild)[0] ?? createCommentVNode();
+        // null and false normalize to no child at all, and on Velt an index past
+        // the end is an error, not undefined.
+        const inner = normalizeChildren(c.value as JSXChild);
+        return inner.length > 0 ? inner[0] : createCommentVNode();
     }
     if (Array.isArray(c)) {
         // Always a Fragment, regardless of length: the same array child
