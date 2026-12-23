@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Velt build escapes HTML with Velt's native escaper (#766). The renderer
+  imports its escaper as `#escape-html`; the package's `imports` map it to
+  `src/server/escape-html.velt.ts` (a re-export of `velt/text`'s
+  `escapeHtml`) under the `velt` condition and to `src/server/escape-html.ts`
+  otherwise. Both write the same bytes (`& < > " '` as
+  `&amp; &lt; &gt; &quot; &#39;`). Node, Vite and the published dist are
+  unchanged: they never match `velt`.
+
 ## [1.0.2] - 2026-12-18
 
 ### Fixed

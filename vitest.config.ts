@@ -23,7 +23,7 @@ export default defineConfig({
             provider: 'v8',
             reporter: ['text', 'json', 'html'],
             include: ['packages/*/src/**/*.ts'],
-            exclude: ['**/*.d.ts', '**/index.ts']
+            exclude: ['**/*.d.ts', '**/index.ts', '**/*.velt.ts']
         }
     },
     resolve: {
