@@ -88,7 +88,13 @@ export default [
     // /internals (~10 B), the live-reader query the dev server-function HMR
     // helper decides in-place-vs-reload on — the blob's key list cannot
     // answer it. Sat at exactly the limit before.
-    limit: '14.35 KB',
+    // 14.35 → 15.05 KB with #764: the JSX runtime's SSR precompile exports
+    // (jsxTemplate & co.) and the HTML serializers they share with the server
+    // renderer, which moved here from @sigx/server-renderer. The fixture
+    // namespace-re-exports everything, so it counts them; a client bundle
+    // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
+    // Sat at 14.97 KB; the rest is room for #741.
+    limit: '15.05 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],

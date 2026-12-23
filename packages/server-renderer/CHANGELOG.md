@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The renderer writes precompiled markup (#764): a `Template` vnode, made by
+  the JSX runtime's `jsxTemplate`/`jsxTemplateString`, renders the same bytes
+  as the `jsx()` tree it was compiled from, in `renderToString` and in
+  streams. `escapeHtml` and the attribute rules moved to
+  `@sigx/runtime-core`, so both share one definition.
+- A Velt build escapes HTML with Velt's native escaper (#766).
+  `@sigx/runtime-core` imports its escaper as `#escape-html`; that package's
+  `imports` map it to `src/utils/escape-html.velt.ts` (a re-export of
+  `velt/text`'s `escapeHtml`) under the `velt` condition and to
+  `src/utils/escape-html.ts` otherwise. Both write the same bytes (`& < > " '` as
+  `&amp; &lt; &gt; &quot; &#39;`). Node, Vite and the published dist are
+  unchanged: they never match `velt`.
+
 ## [1.0.2] - 2026-12-18
 
 ### Fixed

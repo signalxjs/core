@@ -5,33 +5,18 @@
  * vnodes render the same bytes.
  */
 import { isModel } from '../model.js';
+// `escape-html.ts`, or in a Velt build `escape-html.velt.ts` (package.json `imports`).
+import { escapeHtml as escape } from '#escape-html';
 
-const escapeRE = /[&<>"']/;
-
-/** Escapes `& < > " '` (as `&amp; &lt; &gt; &quot; &#39;`). */
+/**
+ * Escapes `& < > " '` (as `&amp; &lt; &gt; &quot; &#39;`).
+ *
+ * A function of its own, not a re-export of `#escape-html`: a re-export would
+ * put that specifier into the emitted `.d.ts`, and a consumer's TypeScript
+ * would follow it into this package's source.
+ */
 export function escapeHtml(s: string): string {
-    // Fast path: most strings contain nothing to escape — return the input
-    // without allocating.
-    const match = escapeRE.exec(s);
-    if (!match) return s;
-
-    let html = '';
-    let lastIndex = 0;
-    let escaped: string;
-    for (let i = match.index; i < s.length; i++) {
-        switch (s.charCodeAt(i)) {
-            case 38: escaped = '&amp;'; break;
-            case 60: escaped = '&lt;'; break;
-            case 62: escaped = '&gt;'; break;
-            case 34: escaped = '&quot;'; break;
-            case 39: escaped = '&#39;'; break;
-            default: continue;
-        }
-        if (lastIndex !== i) html += s.slice(lastIndex, i);
-        html += escaped;
-        lastIndex = i + 1;
-    }
-    return lastIndex === s.length ? html : html + s.slice(lastIndex);
+    return escape(s);
 }
 
 /**

@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`@sigx/runtime-core`, `@sigx/server-renderer`: SSR precompile exports of
+  the JSX runtime (#764).** A compiler of a server build can write static
+  markup as HTML strings instead of one `jsx()` call per element:
+  `jsxTemplate`, `jsxTemplateString`, `jsxEscape`, `jsxEscapeString`,
+  `jsxAttr`, `jsxSoleChild`, and the constants `jsxTextSeparator`,
+  `jsxSoleEmpty`, `jsxVoidElements` and `jsxRuntimeAttributes`, on
+  `sigx/jsx-runtime` and `@sigx/runtime-core/jsx-runtime`. The server renderer
+  writes the resulting `Template` vnode with the same bytes as the `jsx()`
+  tree. A `react-jsx` build (TypeScript, Vite, the browser) never calls them,
+  and client bundles tree-shake them away.
+- **`@sigx/server-renderer`: Velt builds escape HTML with Velt's native
+  escaper (#766)**, selected by a `velt` condition in the `imports` of
+  `@sigx/runtime-core`, which holds the escaper. Node, Vite and the published
+  dist are unchanged. Details in `packages/server-renderer/CHANGELOG.md`.
+
 ## [1.0.2] — 2026-12-18
 
 ### Fixed
