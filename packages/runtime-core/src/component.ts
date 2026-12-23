@@ -26,6 +26,7 @@ export type {
     Define,
     ModelBinding,
     EventDefinition,
+    SlotContent,
     SlotsObject,
     EmitFn,
     PlatformTypes,

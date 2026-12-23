@@ -296,8 +296,13 @@ type OmitDefault<T> = T extends any ? Omit<T, 'default'> : never;
  * top, because the runtime lets a default slot mix element children with
  * function children freely — and JSX collects multiple children into an array,
  * so `<C><span/>{(p) => …}</C>` arrives as one array holding both.
+ *
+ * Must stay exported from the package entry (and so from `sigx`): it is
+ * recursive, and where a library's emitted `.d.ts` spells a factory's call
+ * signature out (`compound()` does that), tsc expands a recursive type it
+ * cannot name and cuts it off with `any` (#776).
  */
-type SlotContent<TFill> =
+export type SlotContent<TFill> =
     | JSXElement
     | undefined
     | TFill

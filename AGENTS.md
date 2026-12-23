@@ -179,6 +179,9 @@ pnpm verify:pack # verify npm pack output is sane — packs ALL 14 publishable p
                  # (jsxImportSource @sigx/runtime-core, skipLibCheck false): the only place the
                  # published .d.ts are proven — vite never typechecks, and a dangling import in
                  # dist/index.d.ts shipped for months unnoticed (#529)
+                 # A small component library is then built on the tarballs and used through its
+                 # emitted .d.ts: a recursive type the package entry does not export gets expanded
+                 # there and cut off with `any`, which no source-aliased test can see (#776)
 pnpm test:edge   # WinterCG smoke: stream a document from the prod dist with node: imports forbidden (after pnpm build)
 pnpm smoke:hydration   # did the prod build actually HYDRATE, or silently re-render client-side? (after pnpm build)
                        # Builds examples/spa-ssr + examples/ssr-islands, serves them, and drives Chromium:
