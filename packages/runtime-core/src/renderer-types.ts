@@ -9,7 +9,7 @@ import type { VNode, JSXElement } from './jsx-runtime.js';
 import type { EffectRunner } from '@sigx/reactivity';
 import type { SetupFn } from './component.js';
 import type { InternalSlotsObject } from './utils/slots.js';
-import type { AppContext } from './app.js';
+import type { AppContext, ComponentInstance } from './app.js';
 
 /**
  * Internal VNode with renderer-specific properties.
@@ -27,16 +27,16 @@ export interface InternalVNode extends VNode {
      * until their first patch.
      */
     _ns?: boolean;
-    /** The rendered sub-tree VNode of a component */
-    _subTree?: VNode | null;
     /**
-     * Shared mutable reference to the current sub-tree.
-     * Used to keep _subTree in sync across VNode replacements during same-type patches.
-     * The effect closure writes to this ref, and all aliased VNodes share it.
+     * The component's current sub-tree. One object for the component's whole
+     * life, handed on to each new vnode by a same-type patch: the render effect
+     * writes to it and never to a vnode.
      */
     _subTreeRef?: { current: VNode | null };
     /** The slots object for component children */
     _slots?: InternalSlotsObject;
+    /** What plugins are handed; its `vnode` follows the current one. */
+    _instance?: ComponentInstance;
     /** Reactive props signal for the component */
     _componentProps?: Record<string, any>;
     /**

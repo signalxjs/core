@@ -9,7 +9,7 @@ import { signal } from '@sigx/reactivity';
  * re-rendered.
  *
  * Root cause: the renderer's same-type patch path copied `_effect`,
- * `_subTree`, `_subTreeRef`, and `_slots` from the old VNode to the new
+ * `_subTreeRef`, and `_slots` from the old VNode to the new
  * VNode, but not `cleanup`. After any parent re-render that kept the same
  * child component type at the same position, the live VNode no longer
  * had the cleanup closure created at mount time, so when it was later
@@ -148,5 +148,31 @@ describe('same-type patch preserves cleanup', () => {
         tick.value = 5;
         render(null, container);
         expect(bUnmount).toHaveBeenCalledTimes(1);
+    });
+
+    it('unmounts the content of a component once when it renders null before it is removed (#812)', () => {
+        // The patched vnode kept its own copy of the sub-tree, which the null
+        // render did not clear: removing the component unmounted it again.
+        const contentUnmount = vi.fn();
+        const tick = signal(0);
+        const open = signal(true);
+        const show = signal(true);
+
+        const Content = component((ctx) => {
+            ctx.onUnmounted(() => contentUnmount());
+            return () => jsx('i', { children: 'content' });
+        });
+        const Toggle = component(() => () => open.value ? jsx(Content, {}) : null);
+        const Parent = component(() => () => jsx('div', {
+            'data-tick': String(tick.value),
+            children: show.value ? jsx(Toggle, {}) : null
+        }));
+
+        render(jsx(Parent, {}), container);
+        tick.value = 1;
+        open.value = false;
+        expect(contentUnmount).toHaveBeenCalledTimes(1);
+        show.value = false;
+        expect(contentUnmount).toHaveBeenCalledTimes(1);
     });
 });

@@ -13,6 +13,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   for as long as a sibling mounted together with it lived. Two internal links
   nothing read held it: `vnode.parent` and `__vnode` on host nodes. Neither is
   set any more. `VNode.parent` stays in the type, deprecated.
+- **`@sigx/runtime-core`, `@sigx/server-renderer`: a component releases slot
+  children that were removed (#812).** It kept the children of its first render
+  in memory for as long as it was mounted, with everything their setup held, on
+  the client and after hydration. For plugins: `ComponentInstance.vnode` is now
+  the component's current vnode. It was the first one, with outdated props and
+  children after its parent re-rendered.
+- **`@sigx/runtime-core`: `onUnmounted` no longer runs twice (#812).** It did for
+  the content of a component that rendered `null` after its parent had
+  re-rendered, when the component itself was removed later.
 
 ## [1.1.1] — 2026-12-23
 

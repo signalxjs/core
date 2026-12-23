@@ -311,7 +311,7 @@ describe('Renderer - unmount()', () => {
         };
         const internal = vnode as InternalVNode;
         internal._effect = { stop: stopFn } as any;
-        internal._subTree = subTree;
+        internal._subTreeRef = { current: subTree };
 
         renderer.unmount(vnode, container);
 
@@ -346,7 +346,7 @@ describe('Renderer - unmount()', () => {
         };
         const internal = vnode as InternalVNode;
         internal._effect = { stop: vi.fn() } as any;
-        internal._subTree = subTree;
+        internal._subTreeRef = { current: subTree };
 
         renderer.unmount(vnode, container);
 
@@ -356,16 +356,6 @@ describe('Renderer - unmount()', () => {
     // ── Component: subtree via _subTreeRef.current ──────────────────────
 
     it('should unmount component subtree via _subTreeRef.current', () => {
-        // _subTree is the stale subtree, _subTreeRef.current is the live one
-        const staleDom: MockNode = { id: 800, type: 'COMMENT', children: [], textContent: 'stale', parentNode: null };
-        const staleSubTree: VNode = {
-            type: Comment,
-            props: {},
-            key: null,
-            children: [],
-            dom: staleDom
-        };
-
         const liveDom: MockNode = { id: 801, type: 'COMMENT', children: [], textContent: 'live', parentNode: container };
         container.children.push(liveDom);
         const liveSubTree: VNode = {
@@ -388,14 +378,11 @@ describe('Renderer - unmount()', () => {
         };
         const internal = vnode as InternalVNode;
         internal._effect = { stop: vi.fn() } as any;
-        internal._subTree = staleSubTree;
         internal._subTreeRef = { current: liveSubTree };
 
         mockOps.operations.length = 0;
         renderer.unmount(vnode, container);
 
-        // The live subtree's dom should be removed (id 801), not the stale one (id 800)
         expect(mockOps.operations).toContain(`remove:#${liveDom.id}`);
-        expect(mockOps.operations).not.toContain(`remove:#${staleDom.id}`);
     });
 });

@@ -33,7 +33,6 @@ export type { ClientPluginSource, LazyClientPlugin } from './plugin-registry';
 // ============= Internal Types =============
 
 export interface InternalVNode extends VNode {
-    _subTree?: VNode;
     _subTreeRef?: { current: VNode | null };
     _effect?: any;
     _componentProps?: any;
