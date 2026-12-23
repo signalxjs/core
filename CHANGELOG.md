@@ -25,6 +25,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`@sigx/runtime-core`: subscribing outside a component no longer warns
+  (#780).** `Topic.subscribe`, `onTopicCreated`, `subscribeTopics` and a
+  `transient` factory logged `onUnmounted called outside of component setup` in
+  development. They now register the cleanup only inside a component's setup,
+  as before, and stay silent elsewhere.
 - **`@sigx/reactivity` / `@sigx/runtime-core`: a write to state an ancestor's
   render read, made while that render is still running, now re-renders the
   ancestor instead of being dropped (#739).** A component's first render mounts
