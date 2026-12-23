@@ -10,6 +10,7 @@ import { refreshSuite } from './refresh.ts';
 import { packsSuite } from './packs.ts';
 import { slotsSuite } from './slots.ts';
 import { reactivitySuite } from './reactivity.ts';
+import { renderQueueSuite } from './renderqueue.ts';
 
 export const SUITES: MicroSuite[] = [
     codecSuite,
@@ -18,7 +19,8 @@ export const SUITES: MicroSuite[] = [
     refreshSuite,
     packsSuite,
     slotsSuite,
-    reactivitySuite
+    reactivitySuite,
+    renderQueueSuite
 ];
 
 export type { MicroBench, MicroSuite, ByteMetric, SuiteName } from './types.ts';

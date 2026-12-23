@@ -26,7 +26,7 @@ pnpm build          # at the repo root
 ```sh
 pnpm bench:ssr            # verify equivalence, then run string-render benches (mitata)
 pnpm bench:ssr:stream     # streaming TTFB harness (large-table, p50/p75/p99)
-pnpm bench:micro          # micro suites (server fns, codec, gate, packs, slots, reactivity)
+pnpm bench:micro          # micro suites (server fns, codec, gate, packs, slots, reactivity, render queue)
 pnpm bench:ssr:quick      # sigx-only quick suite + regression check (informational)
 pnpm bench:ssr:baseline   # full run that writes/merges results/baseline.json
 
@@ -69,7 +69,7 @@ histograms and entity-decoded text content must match across all frameworks
 
 ## Request-path benches (`bench:micro`)
 
-`pnpm bench:micro` runs `src/run-micro.ts` over seven suites in `src/micro/`.
+`pnpm bench:micro` runs `src/run-micro.ts` over eight suites in `src/micro/`.
 Payloads come from `src/fixtures/payloads.ts`, derived from the same seeded
 data as the scenarios.
 
@@ -82,6 +82,7 @@ data as the scenarios.
 | `packs`    | a scenario rendered plain vs `islandsPlugin()` vs `resumePlugin()` — time **and** payload bytes                   |
 | `slots`    | `createSlots(children).default(...)` — the slot read every component with children makes, against a `slice` floor |
 | `reactivity` | signal/computed/effect propagation, and the `watch(deep)` traversal, against a plain-write and a plain-walk floor |
+| `renderqueue` | the client render queue: a parent re-rendering 1,000 children (what an app pays), and queueing 5,000 empty jobs during a flush (the queue alone, where a few ns per job show) |
 
 ### The reactivity suite is batch-sized (#636)
 
