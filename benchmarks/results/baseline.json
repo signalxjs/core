@@ -4,181 +4,181 @@
       "scenario": "small-page",
       "framework": "sigx",
       "stats": {
-        "avgNs": 13885.740100925,
-        "minNs": 10696,
-        "maxNs": 404690,
-        "p25Ns": 11307,
-        "p50Ns": 11578,
-        "p75Ns": 12188,
-        "p99Ns": 47191,
-        "samples": 49146
+        "avgNs": 10586.369053931077,
+        "minNs": 8744,
+        "maxNs": 243915,
+        "p25Ns": 9016,
+        "p50Ns": 9129,
+        "p75Ns": 9406,
+        "p99Ns": 35524.000000953674,
+        "samples": 64118
       }
     },
     {
       "scenario": "small-page",
       "framework": "vue",
       "stats": {
-        "avgNs": 22667.500169296403,
-        "minNs": 12699,
-        "maxNs": 8726337,
-        "p25Ns": 13470,
-        "p50Ns": 14252,
-        "p75Ns": 21853,
-        "p99Ns": 57086,
-        "samples": 29534
+        "avgNs": 17475.346923474663,
+        "minNs": 10865,
+        "maxNs": 6719990,
+        "p25Ns": 11536,
+        "p50Ns": 11968,
+        "p75Ns": 13403,
+        "p99Ns": 39467,
+        "samples": 38680
       }
     },
     {
       "scenario": "small-page",
       "framework": "react",
       "stats": {
-        "avgNs": 16075.62002670227,
-        "minNs": 9765,
-        "maxNs": 7819711,
-        "p25Ns": 10966,
-        "p50Ns": 11908,
-        "p75Ns": 15133,
-        "p99Ns": 38238,
-        "samples": 41195
+        "avgNs": 11588.611871908357,
+        "minNs": 8074,
+        "maxNs": 4407955,
+        "p25Ns": 8659,
+        "p50Ns": 8922,
+        "p75Ns": 10911,
+        "p99Ns": 30885,
+        "samples": 57615
       }
     },
     {
       "scenario": "small-page",
       "framework": "preact",
       "stats": {
-        "avgNs": 9836.001588150199,
-        "minNs": 6520,
-        "maxNs": 10093126,
-        "p25Ns": 6981,
-        "p50Ns": 7190,
-        "p75Ns": 7541,
-        "p99Ns": 20321,
-        "samples": 63596
+        "avgNs": 8171.903454031364,
+        "minNs": 5782,
+        "maxNs": 6304547,
+        "p25Ns": 6149,
+        "p50Ns": 6294,
+        "p75Ns": 6534,
+        "p99Ns": 23616,
+        "samples": 80283
       }
     },
     {
       "scenario": "large-table-1k",
       "framework": "sigx",
       "stats": {
-        "avgNs": 4435021.947019868,
-        "minNs": 3767163,
-        "maxNs": 10640754,
-        "p25Ns": 3912332,
-        "p50Ns": 4045222,
-        "p75Ns": 4272333,
-        "p99Ns": 8390074,
-        "samples": 151
+        "avgNs": 3483825.2216494847,
+        "minNs": 3050819,
+        "maxNs": 6015433,
+        "p25Ns": 3134901,
+        "p50Ns": 3183582,
+        "p75Ns": 3331291,
+        "p99Ns": 5730695,
+        "samples": 194
       }
     },
     {
       "scenario": "large-table-1k",
       "framework": "vue",
       "stats": {
-        "avgNs": 3515611.8789473884,
-        "minNs": 3144556,
-        "maxNs": 7324290.000000954,
-        "p25Ns": 3194280,
-        "p50Ns": 3222382,
-        "p75Ns": 3273139,
-        "p99Ns": 6063601,
-        "samples": 190
+        "avgNs": 2788804.442622947,
+        "minNs": 2449245,
+        "maxNs": 5970226,
+        "p25Ns": 2500260,
+        "p50Ns": 2524598,
+        "p75Ns": 2573688,
+        "p99Ns": 4326766,
+        "samples": 244
       }
     },
     {
       "scenario": "large-table-1k",
       "framework": "react",
       "stats": {
-        "avgNs": 3439123.694300518,
-        "minNs": 2756410,
-        "maxNs": 13347535,
-        "p25Ns": 2824354,
-        "p50Ns": 2851444,
-        "p75Ns": 2945165,
-        "p99Ns": 12504710,
-        "samples": 193
+        "avgNs": 2933021.8157894737,
+        "minNs": 2287547,
+        "maxNs": 10791320,
+        "p25Ns": 2369086,
+        "p50Ns": 2410161,
+        "p75Ns": 2466331,
+        "p99Ns": 9422918,
+        "samples": 228
       }
     },
     {
       "scenario": "large-table-1k",
       "framework": "preact",
       "stats": {
-        "avgNs": 2706830.984126984,
-        "minNs": 1963516,
-        "maxNs": 13110807,
-        "p25Ns": 2000893,
-        "p50Ns": 2034674,
-        "p75Ns": 2162477,
-        "p99Ns": 10731333,
-        "samples": 252
+        "avgNs": 2055676.6066066066,
+        "minNs": 1647527,
+        "maxNs": 7306074,
+        "p25Ns": 1712678,
+        "p50Ns": 1736496,
+        "p75Ns": 1759354,
+        "p99Ns": 6882137,
+        "samples": 333
       }
     },
     {
       "scenario": "large-table",
       "framework": "sigx",
       "stats": {
-        "avgNs": 53465727,
-        "minNs": 52919748,
-        "maxNs": 54180867,
-        "p25Ns": 53259470,
-        "p50Ns": 53402005,
-        "p75Ns": 53656802,
-        "p99Ns": 53938288,
-        "samples": 9
+        "avgNs": 36966946.13333333,
+        "minNs": 35954999,
+        "maxNs": 38957155,
+        "p25Ns": 36241263,
+        "p50Ns": 36891614,
+        "p75Ns": 37200823,
+        "p99Ns": 38464656,
+        "samples": 15
       }
     },
     {
       "scenario": "large-table",
       "framework": "vue",
       "stats": {
-        "avgNs": 69231436.25,
-        "minNs": 49958303,
-        "maxNs": 81409693,
-        "p25Ns": 62484341,
-        "p50Ns": 71734050,
-        "p75Ns": 76806433,
-        "p99Ns": 77093335,
-        "samples": 12
+        "avgNs": 51747555.8,
+        "minNs": 41999469,
+        "maxNs": 57530227,
+        "p25Ns": 46874959,
+        "p50Ns": 52796134,
+        "p75Ns": 54620708,
+        "p99Ns": 56677354,
+        "samples": 10
       }
     },
     {
       "scenario": "large-table",
       "framework": "react",
       "stats": {
-        "avgNs": 46361817.833333336,
-        "minNs": 34759912,
-        "maxNs": 57313865,
-        "p25Ns": 35151773,
-        "p50Ns": 47679397,
-        "p75Ns": 54892770,
-        "p99Ns": 55725012,
-        "samples": 12
+        "avgNs": 33759213,
+        "minNs": 25100418,
+        "maxNs": 44591753,
+        "p25Ns": 26199132,
+        "p50Ns": 36357840,
+        "p75Ns": 39822510,
+        "p99Ns": 43174968,
+        "samples": 17
       }
     },
     {
       "scenario": "large-table",
       "framework": "preact",
       "stats": {
-        "avgNs": 38793229.35714286,
-        "minNs": 21929552,
-        "maxNs": 60817811,
-        "p25Ns": 28487067,
-        "p50Ns": 30889830,
-        "p75Ns": 49489653,
-        "p99Ns": 54724566,
-        "samples": 14
+        "avgNs": 26654208.181818184,
+        "minNs": 17203269,
+        "maxNs": 42829865,
+        "p25Ns": 18209327,
+        "p50Ns": 22972845,
+        "p75Ns": 31650099,
+        "p99Ns": 40596338,
+        "samples": 22
       }
     },
     {
       "scenario": "deep-tree",
       "framework": "sigx",
       "stats": {
-        "avgNs": 549123223.8333334,
-        "minNs": 531229321,
-        "maxNs": 590641596,
-        "p25Ns": 533344447,
-        "p50Ns": 536321890,
-        "p75Ns": 555409649,
-        "p99Ns": 577949852,
+        "avgNs": 408487829.5833332,
+        "minNs": 391653339,
+        "maxNs": 440959811,
+        "p25Ns": 392652050.9999981,
+        "p50Ns": 406667696,
+        "p75Ns": 412322348,
+        "p99Ns": 430183240,
         "samples": 12
       }
     },
@@ -186,13 +186,13 @@
       "scenario": "deep-tree",
       "framework": "vue",
       "stats": {
-        "avgNs": 870841347.3333334,
-        "minNs": 752512756,
-        "maxNs": 1134781078,
-        "p25Ns": 761346852,
-        "p50Ns": 861753888,
-        "p75Ns": 910333159,
-        "p99Ns": 954294221,
+        "avgNs": 653346492.25,
+        "minNs": 542693706,
+        "maxNs": 851077878,
+        "p25Ns": 558502114,
+        "p50Ns": 643275695,
+        "p75Ns": 681391584,
+        "p99Ns": 722861814,
         "samples": 12
       }
     },
@@ -200,13 +200,13 @@
       "scenario": "deep-tree",
       "framework": "react",
       "stats": {
-        "avgNs": 339404761.6666663,
-        "minNs": 282379551,
-        "maxNs": 408480187,
-        "p25Ns": 317698200.9999962,
-        "p50Ns": 333612221.9999962,
-        "p75Ns": 363746475,
-        "p99Ns": 369499500.0000038,
+        "avgNs": 293545259.0833333,
+        "minNs": 245300455,
+        "maxNs": 338959816,
+        "p25Ns": 268192910,
+        "p50Ns": 295589394,
+        "p75Ns": 308250720,
+        "p99Ns": 334625312,
         "samples": 12
       }
     },
@@ -214,13 +214,13 @@
       "scenario": "deep-tree",
       "framework": "preact",
       "stats": {
-        "avgNs": 236164711.66666666,
-        "minNs": 224000694,
-        "maxNs": 253470379,
-        "p25Ns": 228469666,
-        "p50Ns": 235929687,
-        "p75Ns": 237309337,
-        "p99Ns": 243146654,
+        "avgNs": 184338080.41666636,
+        "minNs": 173071115,
+        "maxNs": 200990407.9999962,
+        "p25Ns": 173762391,
+        "p50Ns": 180946433,
+        "p75Ns": 192564046,
+        "p99Ns": 195523555,
         "samples": 12
       }
     },
@@ -228,125 +228,125 @@
       "scenario": "attr-style-heavy",
       "framework": "sigx",
       "stats": {
-        "avgNs": 2931196.55982906,
-        "minNs": 2596047,
-        "maxNs": 4921288,
-        "p25Ns": 2674896,
-        "p50Ns": 2791772,
-        "p75Ns": 2925373,
-        "p99Ns": 4482457,
-        "samples": 234
+        "avgNs": 2593759.954717024,
+        "minNs": 2363428.9999961853,
+        "maxNs": 4167472,
+        "p25Ns": 2421824.9999961853,
+        "p50Ns": 2469793.0000038147,
+        "p75Ns": 2611855.0000038147,
+        "p99Ns": 3917935.9999961853,
+        "samples": 265
       }
     },
     {
       "scenario": "attr-style-heavy",
       "framework": "vue",
       "stats": {
-        "avgNs": 3302259.115942029,
-        "minNs": 3008629,
-        "maxNs": 6871062,
-        "p25Ns": 3057843,
-        "p50Ns": 3086836,
-        "p75Ns": 3119185,
-        "p99Ns": 5576363,
-        "samples": 207
+        "avgNs": 2852407.4647300215,
+        "minNs": 2672440.9999923706,
+        "maxNs": 6459697,
+        "p25Ns": 2705366.9999961853,
+        "p50Ns": 2720544.0000038147,
+        "p75Ns": 2740084,
+        "p99Ns": 4566699,
+        "samples": 241
       }
     },
     {
       "scenario": "attr-style-heavy",
       "framework": "react",
       "stats": {
-        "avgNs": 3524662.9431818184,
-        "minNs": 3087317,
-        "maxNs": 15272418,
-        "p25Ns": 3136301,
-        "p50Ns": 3169661,
-        "p75Ns": 3211614,
-        "p99Ns": 7449573,
-        "samples": 176
+        "avgNs": 2966426.297777778,
+        "minNs": 2638242,
+        "maxNs": 7624628,
+        "p25Ns": 2713399,
+        "p50Ns": 2747234,
+        "p75Ns": 2782880,
+        "p99Ns": 5289046,
+        "samples": 225
       }
     },
     {
       "scenario": "attr-style-heavy",
       "framework": "preact",
       "stats": {
-        "avgNs": 2401330.7375886524,
-        "minNs": 2197998,
-        "maxNs": 5262682,
-        "p25Ns": 2230226,
-        "p50Ns": 2247082,
-        "p75Ns": 2272721,
-        "p99Ns": 5127297,
-        "samples": 282
+        "avgNs": 2290750.3833333333,
+        "minNs": 2139191,
+        "maxNs": 5049877,
+        "p25Ns": 2167191,
+        "p50Ns": 2183452,
+        "p75Ns": 2203761,
+        "p99Ns": 3928434,
+        "samples": 300
       }
     },
     {
       "scenario": "escape-heavy",
       "framework": "sigx",
       "stats": {
-        "avgNs": 540782.5768633541,
-        "minNs": 489146,
-        "maxNs": 2114102,
-        "p25Ns": 512932,
-        "p50Ns": 521254,
-        "p75Ns": 529828,
-        "p99Ns": 1613198,
-        "samples": 1288
+        "avgNs": 548069.3194335169,
+        "minNs": 485478,
+        "maxNs": 2328765,
+        "p25Ns": 504474,
+        "p50Ns": 522158,
+        "p75Ns": 537470,
+        "p99Ns": 1973158,
+        "samples": 1271
       }
     },
     {
       "scenario": "escape-heavy",
       "framework": "vue",
       "stats": {
-        "avgNs": 323791.16860195075,
-        "minNs": 293391,
-        "maxNs": 2164988,
-        "p25Ns": 305720,
-        "p50Ns": 308775,
-        "p75Ns": 315365,
-        "p99Ns": 1064833,
-        "samples": 2153
+        "avgNs": 321831.1641309359,
+        "minNs": 284533,
+        "maxNs": 1484337,
+        "p25Ns": 295477,
+        "p50Ns": 300605,
+        "p75Ns": 315616,
+        "p99Ns": 1023115,
+        "samples": 2169
       }
     },
     {
       "scenario": "escape-heavy",
       "framework": "react",
       "stats": {
-        "avgNs": 316590.7554347826,
-        "minNs": 287613,
-        "maxNs": 1998208,
-        "p25Ns": 300692,
-        "p50Ns": 303286,
-        "p75Ns": 310417,
-        "p99Ns": 859113,
-        "samples": 2208
+        "avgNs": 305164.6879092099,
+        "minNs": 277989,
+        "maxNs": 1348710,
+        "p25Ns": 286643,
+        "p50Ns": 291278,
+        "p75Ns": 306803,
+        "p99Ns": 709002,
+        "samples": 2291
       }
     },
     {
       "scenario": "escape-heavy",
       "framework": "preact",
       "stats": {
-        "avgNs": 239314.89246575342,
-        "minNs": 225770,
-        "maxNs": 848397,
-        "p25Ns": 229395,
-        "p50Ns": 230607,
-        "p75Ns": 237378,
-        "p99Ns": 574715,
-        "samples": 2920
+        "avgNs": 248768.15685570712,
+        "minNs": 224907,
+        "maxNs": 1504202,
+        "p25Ns": 233273,
+        "p50Ns": 237182,
+        "p75Ns": 249142,
+        "p99Ns": 617140,
+        "samples": 2786
       }
     },
     {
       "scenario": "escape-clean",
       "framework": "sigx",
       "stats": {
-        "avgNs": 22686.988423665363,
-        "minNs": 21948.725341796875,
-        "maxNs": 26284.26953125,
-        "p25Ns": 22219.115234375,
-        "p50Ns": 22320.681640625,
-        "p75Ns": 22607.7421875,
-        "p99Ns": 22693.7138671875,
+        "avgNs": 21140.029724121094,
+        "minNs": 20561.728759765625,
+        "maxNs": 23680.849365234375,
+        "p25Ns": 20646.138427734375,
+        "p50Ns": 20771.521728515625,
+        "p75Ns": 20898.64306640625,
+        "p99Ns": 22022.822021484375,
         "samples": 12
       }
     },
@@ -354,13 +354,13 @@
       "scenario": "escape-clean",
       "framework": "vue",
       "stats": {
-        "avgNs": 24560.59210205078,
-        "minNs": 23567.00146484375,
-        "maxNs": 28258.27587890625,
-        "p25Ns": 23739.70263671875,
-        "p50Ns": 24039.105712890625,
-        "p75Ns": 24694.962158203125,
-        "p99Ns": 25194.38720703125,
+        "avgNs": 22606.01210530599,
+        "minNs": 20752.12939453125,
+        "maxNs": 26123.661865234375,
+        "p25Ns": 22006.760498046875,
+        "p50Ns": 22300.272216796875,
+        "p75Ns": 22964.926025390625,
+        "p99Ns": 23632.952392578125,
         "samples": 12
       }
     },
@@ -368,13 +368,13 @@
       "scenario": "escape-clean",
       "framework": "react",
       "stats": {
-        "avgNs": 15958.652384440104,
-        "minNs": 15370.469970703125,
-        "maxNs": 19541.453857421875,
-        "p25Ns": 15375.005615234375,
-        "p50Ns": 15519.61279296875,
-        "p75Ns": 15825.4365234375,
-        "p99Ns": 16634.094482421875,
+        "avgNs": 14940.47216796875,
+        "minNs": 14219.689453125,
+        "maxNs": 19768.425048828125,
+        "p25Ns": 14270.989013671875,
+        "p50Ns": 14308.99853515625,
+        "p75Ns": 14388.6796875,
+        "p99Ns": 15935.494384765625,
         "samples": 12
       }
     },
@@ -382,21 +382,21 @@
       "scenario": "escape-clean",
       "framework": "preact",
       "stats": {
-        "avgNs": 10532.219360351562,
-        "minNs": 10187.399658203125,
-        "maxNs": 10930.746826171875,
-        "p25Ns": 10249.952392578125,
-        "p50Ns": 10406.614013671875,
-        "p75Ns": 10838.039306640625,
-        "p99Ns": 10902.836181640625,
-        "samples": 12
+        "avgNs": 11244.518687855114,
+        "minNs": 11153.759521484375,
+        "maxNs": 11654.158935546875,
+        "p25Ns": 11166.804443359375,
+        "p50Ns": 11227.46484375,
+        "p75Ns": 11233.53466796875,
+        "p99Ns": 11255.348388671875,
+        "samples": 11
       }
     }
   ],
   "meta": {
-    "date": "2026-12-23T13:48:22.177Z",
+    "date": "2026-12-23T15:53:31.385Z",
     "node": "v24.24.0",
-    "cpu": "AMD EPYC 9V74 80-Core Processor"
+    "cpu": "Intel(R) Xeon(R) 6975P-C"
   },
   "stream": {
     "scenario": "large-table",
@@ -407,68 +407,68 @@
         "framework": "sigx",
         "bytes": 1950663,
         "ttfbMs": {
-          "p50": 1.58,
-          "p75": 1.669,
-          "p99": 4.227
+          "p50": 1.155,
+          "p75": 1.192,
+          "p99": 1.419
         },
         "totalMs": {
-          "p50": 38.52,
-          "p75": 39.655,
-          "p99": 62.84
+          "p50": 29.188,
+          "p75": 29.378,
+          "p99": 38.09
         }
       },
       {
         "framework": "vue",
         "bytes": 1811651,
         "ttfbMs": {
-          "p50": 72.322,
-          "p75": 77.117,
-          "p99": 99.87
+          "p50": 50.156,
+          "p75": 60.122,
+          "p99": 77.924
         },
         "totalMs": {
-          "p50": 73.349,
-          "p75": 78.056,
-          "p99": 100.976
+          "p50": 50.528,
+          "p75": 60.479,
+          "p99": 78.285
         }
       },
       {
         "framework": "react",
         "bytes": 1801651,
         "ttfbMs": {
-          "p50": 40.266,
-          "p75": 40.954,
-          "p99": 51.81
+          "p50": 27.8,
+          "p75": 28.777,
+          "p99": 37.993
         },
         "totalMs": {
-          "p50": 58.222,
-          "p75": 59.952,
-          "p99": 68.87
+          "p50": 40.997,
+          "p75": 42.215,
+          "p99": 51.042
         }
       }
     ]
   },
   "quick": {
     "meta": {
-      "date": "2026-12-23T13:48:22.177Z",
+      "date": "2026-12-23T15:53:31.385Z",
       "node": "v24.24.0",
-      "cpu": "AMD EPYC 9V74 80-Core Processor"
+      "cpu": "Intel(R) Xeon(R) 6975P-C"
     },
     "string": [
       {
         "scenario": "escape-heavy",
         "framework": "sigx",
         "stats": {
-          "avgNs": 618814.6314960629,
-          "p50Ns": 535425,
-          "samples": 635
+          "avgNs": 628219.811802232,
+          "p50Ns": 549103,
+          "samples": 627
         }
       },
       {
         "scenario": "escape-clean",
         "framework": "sigx",
         "stats": {
-          "avgNs": 21303.925557454426,
-          "p50Ns": 21262.25341796875,
+          "avgNs": 20270.03570556641,
+          "p50Ns": 20043.44921875,
           "samples": 12
         }
       },
@@ -476,18 +476,18 @@
         "scenario": "small-page",
         "framework": "sigx",
         "stats": {
-          "avgNs": 13335.866931012402,
-          "p50Ns": 11548,
-          "samples": 29759
+          "avgNs": 16036.554463704422,
+          "p50Ns": 15909.6875,
+          "samples": 12
         }
       },
       {
         "scenario": "large-table-1k",
         "framework": "sigx",
         "stats": {
-          "avgNs": 4217644.625,
-          "p50Ns": 3913167,
-          "samples": 88
+          "avgNs": 4037178.211111111,
+          "p50Ns": 3464513,
+          "samples": 90
         }
       }
     ],
@@ -500,10 +500,10 @@
           "framework": "sigx",
           "bytes": 191925,
           "ttfbMs": {
-            "p50": 0.212
+            "p50": 0.315
           },
           "totalMs": {
-            "p50": 3.953
+            "p50": 4.147
           }
         }
       ]
@@ -513,53 +513,53 @@
         "suite": "codec",
         "name": "encode+stringify plainList",
         "stats": {
-          "avgNs": 557372.7396870555,
-          "p50Ns": 544869,
-          "samples": 703
+          "avgNs": 513948.27581699344,
+          "p50Ns": 506214,
+          "samples": 765
         }
       },
       {
         "suite": "codec",
         "name": "stringify plainList (one walk)",
         "stats": {
-          "avgNs": 354680.98566308245,
-          "p50Ns": 351509,
-          "samples": 1116
+          "avgNs": 324358.4754500916,
+          "p50Ns": 318629.99999952316,
+          "samples": 1222
         }
       },
       {
         "suite": "codec",
         "name": "parse+revive plainList",
         "stats": {
-          "avgNs": 554624.1311706649,
-          "p50Ns": 547974,
-          "samples": 709
+          "avgNs": 459738.69266589056,
+          "p50Ns": 446948,
+          "samples": 859
         }
       },
       {
         "suite": "codec",
         "name": "stringify datedSteps (one walk)",
         "stats": {
-          "avgNs": 271377.28463650047,
-          "p50Ns": 265689,
-          "samples": 1458
+          "avgNs": 245427.47554179566,
+          "p50Ns": 241319,
+          "samples": 1615
         }
       },
       {
         "suite": "serverfn",
         "name": "POST read 1k rows",
         "stats": {
-          "avgNs": 676126.026642984,
-          "p50Ns": 652311,
-          "samples": 563
+          "avgNs": 643540.0541871921,
+          "p50Ns": 616743,
+          "samples": 609
         }
       },
       {
         "suite": "serverfn",
         "name": "POST noop",
         "stats": {
-          "avgNs": 14441.562377929688,
-          "p50Ns": 13711.061767578125,
+          "avgNs": 12703.810729980469,
+          "p50Ns": 12446.0234375,
           "samples": 12
         }
       },
@@ -567,36 +567,36 @@
         "suite": "serverfn",
         "name": "POST wide args, 400 keys",
         "stats": {
-          "avgNs": 144109.50783813343,
-          "p50Ns": 135704,
-          "samples": 2743
+          "avgNs": 123673.04475743348,
+          "p50Ns": 115958,
+          "samples": 3195
         }
       },
       {
         "suite": "keymatch",
         "name": "gate 32x32 deps, 64 tuple patterns",
         "stats": {
-          "avgNs": 1085983.2359550563,
-          "p50Ns": 1046064,
-          "samples": 356
+          "avgNs": 1054531.5471698113,
+          "p50Ns": 1028615,
+          "samples": 371
         }
       },
       {
         "suite": "refresh",
         "name": "boundary refresh x32",
         "stats": {
-          "avgNs": 879688.6523702032,
-          "p50Ns": 797766,
-          "samples": 443
+          "avgNs": 784981.9497991968,
+          "p50Ns": 735971,
+          "samples": 498
         }
       },
       {
         "suite": "packs",
         "name": "large-table-1k resume",
         "stats": {
-          "avgNs": 5009138.297297297,
-          "p50Ns": 4495798,
-          "samples": 74
+          "avgNs": 4208143.831460674,
+          "p50Ns": 3845559,
+          "samples": 89
         }
       },
       {
@@ -604,9 +604,9 @@
         "name": "default slot, 3 element children",
         "informational": true,
         "stats": {
-          "avgNs": 112.15116060697116,
-          "p50Ns": 110.13818359375,
-          "samples": 858
+          "avgNs": 103.29022585111795,
+          "p50Ns": 101.883056640625,
+          "samples": 928
         }
       },
       {
@@ -614,9 +614,9 @@
         "name": "default slot, 100 element children",
         "informational": true,
         "stats": {
-          "avgNs": 169.37306761616364,
-          "p50Ns": 163.983642578125,
-          "samples": 565
+          "avgNs": 128.64229171036075,
+          "p50Ns": 124.918212890625,
+          "samples": 745
         }
       },
       {
@@ -624,81 +624,90 @@
         "name": "default slot, render-prop child",
         "informational": true,
         "stats": {
-          "avgNs": 175.27266011668394,
-          "p50Ns": 169.986328125,
-          "samples": 543
+          "avgNs": 150.23241722470237,
+          "p50Ns": 148.22802734375,
+          "samples": 630
         }
       },
       {
         "suite": "reactivity",
         "name": "signal write, no subscribers x10k",
         "stats": {
-          "avgNs": 628191.9477848101,
-          "p50Ns": 627731,
-          "samples": 632
+          "avgNs": 501360.17780580075,
+          "p50Ns": 501734,
+          "samples": 793
         }
       },
       {
         "suite": "reactivity",
         "name": "signal write, 1 effect x10k",
         "stats": {
-          "avgNs": 2316790.198795181,
-          "p50Ns": 2269181,
-          "samples": 166
+          "avgNs": 2213983.011494253,
+          "p50Ns": 2186470,
+          "samples": 174
         }
       },
       {
         "suite": "reactivity",
         "name": "signal write fanned out to 100 effects x1k",
         "stats": {
-          "avgNs": 11722486.827586208,
-          "p50Ns": 11667917,
-          "samples": 29
+          "avgNs": 9133833.102564102,
+          "p50Ns": 9101721,
+          "samples": 39
         }
       },
       {
         "suite": "reactivity",
         "name": "watch(deep) 1 mutation, 200-row state x100",
         "stats": {
-          "avgNs": 6562709.446428572,
-          "p50Ns": 6496386,
-          "samples": 56
+          "avgNs": 6782806.722222222,
+          "p50Ns": 6737968,
+          "samples": 54
         }
       },
       {
         "suite": "renderqueue",
         "name": "parent re-render, 1000 children",
         "stats": {
-          "avgNs": 2856188.446969697,
-          "p50Ns": 2600091,
-          "samples": 132
+          "avgNs": 2145989.342696629,
+          "p50Ns": 2090642,
+          "samples": 178
         }
       },
       {
         "suite": "renderqueue",
         "name": "queue 5000 empty jobs during a flush",
         "stats": {
-          "avgNs": 265560.1950235373,
-          "p50Ns": 257688,
-          "samples": 1487
+          "avgNs": 227835.84962406015,
+          "p50Ns": 220830,
+          "samples": 1729
+        }
+      },
+      {
+        "suite": "normalize",
+        "name": "normalize 1000 plain children x100",
+        "stats": {
+          "avgNs": 1026824.6560846561,
+          "p50Ns": 1001918,
+          "samples": 378
         }
       },
       {
         "suite": "children",
         "name": "computed child, one value x1k",
         "stats": {
-          "avgNs": 94701.18549545237,
-          "p50Ns": 91308,
-          "samples": 4178
+          "avgNs": 80703.97533678757,
+          "p50Ns": 75524,
+          "samples": 4825
         }
       },
       {
         "suite": "children",
         "name": "computed child, list of 10 x1k",
         "stats": {
-          "avgNs": 303092.8862413528,
-          "p50Ns": 292210,
-          "samples": 1301
+          "avgNs": 276625.3162692847,
+          "p50Ns": 264634,
+          "samples": 1426
         }
       }
     ],
@@ -737,633 +746,640 @@
   },
   "micro": {
     "meta": {
-      "date": "2026-12-23T13:48:09.739Z",
+      "date": "2026-12-23T15:53:18.170Z",
       "node": "v24.24.0",
-      "cpu": "AMD EPYC 9V74 80-Core Processor"
+      "cpu": "Intel(R) Xeon(R) 6975P-C"
     },
     "benches": [
       {
         "suite": "codec",
         "name": "JSON.stringify plainList (floor)",
-        "avgNs": 259220.38106796125,
-        "p50Ns": 251929,
-        "samples": 2472
+        "avgNs": 237720.56750741866,
+        "p50Ns": 233557.0000000298,
+        "samples": 2696
       },
       {
         "suite": "codec",
         "name": "encode+stringify plainList",
         "floorOf": "JSON.stringify plainList (floor)",
-        "avgNs": 572772.8659981766,
-        "p50Ns": 547204,
-        "samples": 1097,
-        "ratioToFloor": 2.172
+        "avgNs": 503469.92776886123,
+        "p50Ns": 488618,
+        "samples": 1246,
+        "ratioToFloor": 2.092
       },
       {
         "suite": "codec",
         "name": "stringify plainList (one walk)",
         "floorOf": "JSON.stringify plainList (floor)",
-        "avgNs": 359657.21227768296,
-        "p50Ns": 352210,
-        "samples": 1743,
+        "avgNs": 325303.4120680767,
+        "p50Ns": 326461,
+        "samples": 1939,
         "ratioToFloor": 1.398
       },
       {
         "suite": "codec",
         "name": "encode plainList (walk only)",
-        "avgNs": 293495.4990749314,
-        "p50Ns": 275485,
-        "samples": 2162
+        "avgNs": 248933.6213782293,
+        "p50Ns": 235001,
+        "samples": 2554
       },
       {
         "suite": "codec",
         "name": "encode+stringify plainList +handler",
         "floorOf": "JSON.stringify plainList (floor)",
-        "avgNs": 573419.0352303523,
-        "p50Ns": 562688,
-        "samples": 1107,
-        "ratioToFloor": 2.234
+        "avgNs": 515770.40861088544,
+        "p50Ns": 511067,
+        "samples": 1231,
+        "ratioToFloor": 2.188
       },
       {
         "suite": "codec",
         "name": "stringify plainList +handler (one walk)",
         "floorOf": "JSON.stringify plainList (floor)",
-        "avgNs": 381903.92150988616,
-        "p50Ns": 376747,
-        "samples": 1669,
-        "ratioToFloor": 1.495
+        "avgNs": 341786.96411355113,
+        "p50Ns": 341282,
+        "samples": 1867,
+        "ratioToFloor": 1.461
       },
       {
         "suite": "codec",
         "name": "JSON.parse plainList (floor)",
-        "avgNs": 368642.928901744,
-        "p50Ns": 364408,
-        "samples": 1730
+        "avgNs": 281497.550705468,
+        "p50Ns": 277729,
+        "samples": 2268
       },
       {
         "suite": "codec",
         "name": "parse+revive plainList",
         "floorOf": "JSON.parse plainList (floor)",
-        "avgNs": 549588.6003460208,
-        "p50Ns": 541476,
-        "samples": 1156,
-        "ratioToFloor": 1.486
+        "avgNs": 453344.80413105414,
+        "p50Ns": 442789,
+        "samples": 1404,
+        "ratioToFloor": 1.594
       },
       {
         "suite": "codec",
         "name": "JSON.stringify steps (floor)",
-        "avgNs": 100667.23551637279,
-        "p50Ns": 99740,
-        "samples": 6352
+        "avgNs": 93157.52460687245,
+        "p50Ns": 91666,
+        "samples": 6868
       },
       {
         "suite": "codec",
         "name": "encode+stringify steps",
         "floorOf": "JSON.stringify steps (floor)",
-        "avgNs": 237495.21899441342,
-        "p50Ns": 231679,
-        "samples": 2685,
-        "ratioToFloor": 2.323
+        "avgNs": 214385.1061827957,
+        "p50Ns": 207100,
+        "samples": 2976,
+        "ratioToFloor": 2.259
       },
       {
         "suite": "codec",
         "name": "stringify steps (one walk)",
         "floorOf": "JSON.stringify steps (floor)",
-        "avgNs": 149066.73768961494,
-        "p50Ns": 146932,
-        "samples": 4285,
-        "ratioToFloor": 1.473
+        "avgNs": 138592.09620801735,
+        "p50Ns": 138180,
+        "samples": 4615,
+        "ratioToFloor": 1.507
       },
       {
         "suite": "codec",
         "name": "JSON.stringify datedSteps (floor)",
-        "avgNs": 526108.5937241949,
-        "p50Ns": 522336,
-        "samples": 1211
+        "avgNs": 439876.78842177807,
+        "p50Ns": 437601,
+        "samples": 1451
       },
       {
         "suite": "codec",
         "name": "encode+stringify datedSteps",
         "floorOf": "JSON.stringify datedSteps (floor)",
-        "avgNs": 405562.790712453,
-        "p50Ns": 399441.00000190735,
-        "samples": 1572,
-        "ratioToFloor": 0.765
+        "avgNs": 346244.47122694174,
+        "p50Ns": 338374,
+        "samples": 1842,
+        "ratioToFloor": 0.773
       },
       {
         "suite": "codec",
         "name": "stringify datedSteps (one walk)",
         "floorOf": "JSON.stringify datedSteps (floor)",
-        "avgNs": 281492.5714916152,
-        "p50Ns": 269025,
-        "samples": 2266,
-        "ratioToFloor": 0.515
+        "avgNs": 244853.0675105485,
+        "p50Ns": 237851,
+        "samples": 2607,
+        "ratioToFloor": 0.544
       },
       {
         "suite": "codec",
         "name": "encode+stringify richPayload",
-        "avgNs": 163794.78250833548,
-        "p50Ns": 160341,
-        "samples": 3899
+        "avgNs": 146773.74523317252,
+        "p50Ns": 138668,
+        "samples": 4353
       },
       {
         "suite": "codec",
         "name": "stringify richPayload (one walk)",
-        "avgNs": 186484.0219234142,
-        "p50Ns": 179530,
-        "samples": 3421
+        "avgNs": 173198.31687466087,
+        "p50Ns": 153871,
+        "samples": 3686
       },
       {
         "suite": "codec",
         "name": "parse+revive richPayload",
-        "avgNs": 147448.95773672056,
-        "p50Ns": 143456,
-        "samples": 4330
+        "avgNs": 118803.0016682113,
+        "p50Ns": 112766,
+        "samples": 5395
       },
       {
         "suite": "codec",
         "name": "JSON.stringify deepPayload (floor)",
-        "avgNs": 5101.213433159723,
-        "p50Ns": 5067.21435546875,
-        "samples": 27
+        "avgNs": 4144.310719209559,
+        "p50Ns": 4139.96435546875,
+        "samples": 34
       },
       {
         "suite": "codec",
         "name": "encode+stringify deepPayload",
         "floorOf": "JSON.stringify deepPayload (floor)",
-        "avgNs": 9789.871114095053,
-        "p50Ns": 9773.321533203125,
-        "samples": 12,
-        "ratioToFloor": 1.929
+        "avgNs": 9270.051795372596,
+        "p50Ns": 9267.212890625,
+        "samples": 13,
+        "ratioToFloor": 2.238
       },
       {
         "suite": "codec",
         "name": "stringify deepPayload (one walk)",
         "floorOf": "JSON.stringify deepPayload (floor)",
-        "avgNs": 9378.908710186299,
-        "p50Ns": 9322.017333984375,
+        "avgNs": 9440.97275015024,
+        "p50Ns": 9417.87939453125,
         "samples": 13,
-        "ratioToFloor": 1.84
+        "ratioToFloor": 2.275
       },
       {
         "suite": "serverfn",
         "name": "POST read 1k rows (floor)",
-        "avgNs": 301807.6370967742,
-        "p50Ns": 289846,
-        "samples": 2108
+        "avgNs": 273234.5095320624,
+        "p50Ns": 265704,
+        "samples": 2308
       },
       {
         "suite": "serverfn",
         "name": "POST read 1k rows",
         "floorOf": "POST read 1k rows (floor)",
-        "avgNs": 632496.2135728543,
-        "p50Ns": 616808,
-        "samples": 1002,
-        "ratioToFloor": 2.128
+        "avgNs": 589485.4334883721,
+        "p50Ns": 576318,
+        "samples": 1075,
+        "ratioToFloor": 2.169
       },
       {
         "suite": "serverfn",
         "name": "POST read rich payload",
-        "avgNs": 206472.76419072333,
-        "p50Ns": 196305,
-        "samples": 3083
+        "avgNs": 171646.3428494479,
+        "p50Ns": 160656,
+        "samples": 3713
       },
       {
         "suite": "serverfn",
         "name": "POST mutation, tiny args (floor)",
-        "avgNs": 8546.093680245536,
-        "p50Ns": 8491.35009765625,
-        "samples": 14
+        "avgNs": 7185.677164713542,
+        "p50Ns": 7270.39013671875,
+        "samples": 18
       },
       {
         "suite": "serverfn",
         "name": "POST mutation, tiny args",
         "floorOf": "POST mutation, tiny args (floor)",
-        "avgNs": 15794.33150227853,
-        "p50Ns": 14649.46337890625,
+        "avgNs": 13612.230448404987,
+        "p50Ns": 12826.480957031716,
         "samples": 12,
-        "ratioToFloor": 1.725
+        "ratioToFloor": 1.764
       },
       {
         "suite": "serverfn",
         "name": "POST noop (floor)",
-        "avgNs": 7854.911926269502,
-        "p50Ns": 7896.15234375,
-        "samples": 16
+        "avgNs": 6747.52722810449,
+        "p50Ns": 6822.398925780784,
+        "samples": 19
       },
       {
         "suite": "serverfn",
         "name": "POST noop",
         "floorOf": "POST noop (floor)",
-        "avgNs": 14358.138753255209,
-        "p50Ns": 13776.413330078125,
-        "samples": 12,
-        "ratioToFloor": 1.745
+        "avgNs": 11866.75084092882,
+        "p50Ns": 11781.015625,
+        "samples": 9,
+        "ratioToFloor": 1.727
       },
       {
         "suite": "serverfn",
         "name": "POST wide args, 400 keys (floor)",
-        "avgNs": 61455.29207356771,
-        "p50Ns": 60796.7109375,
+        "avgNs": 56199.57436116537,
+        "p50Ns": 55835.05517578125,
         "samples": 12
       },
       {
         "suite": "serverfn",
         "name": "POST wide args, 400 keys",
         "floorOf": "POST wide args, 400 keys (floor)",
-        "avgNs": 141514.20427712184,
-        "p50Ns": 134402,
-        "samples": 4489,
-        "ratioToFloor": 2.211
+        "avgNs": 123079.19818427661,
+        "p50Ns": 115953,
+        "samples": 5177,
+        "ratioToFloor": 2.077
       },
       {
         "suite": "serverfn",
         "name": "GET idempotent read",
-        "avgNs": 40777.24940556519,
-        "p50Ns": 37667,
-        "samples": 15561
+        "avgNs": 36700.14641995173,
+        "p50Ns": 34141,
+        "samples": 17402
       },
       {
         "suite": "serverfn",
         "name": "POST error path (ServerFnError)",
-        "avgNs": 19655.688110351562,
-        "p50Ns": 18793.9375,
+        "avgNs": 15866.411661783854,
+        "p50Ns": 15028.110107421875,
         "samples": 12
       },
       {
         "suite": "serverfn",
         "name": "NDJSON stream, 1000 chunks",
-        "avgNs": 1815483.5917159764,
-        "p50Ns": 1538241,
-        "samples": 338
+        "avgNs": 1411142.501138952,
+        "p50Ns": 1178317,
+        "samples": 439
       },
       {
         "suite": "keymatch",
         "name": "gate 1x8 deps, 64 tuple patterns",
-        "avgNs": 49672.21385659671,
-        "p50Ns": 44877,
-        "samples": 12817
+        "avgNs": 42863.06698081454,
+        "p50Ns": 39181,
+        "samples": 14855
       },
       {
         "suite": "keymatch",
         "name": "gate 8x32 deps, 64 tuple patterns",
-        "avgNs": 292698.4755409219,
-        "p50Ns": 282193,
-        "samples": 2126
+        "avgNs": 286756.4725472547,
+        "p50Ns": 282964,
+        "samples": 2222
       },
       {
         "suite": "keymatch",
         "name": "gate 32x32 deps, 64 tuple patterns",
-        "avgNs": 1020095.0274193549,
-        "p50Ns": 988439,
-        "samples": 620
+        "avgNs": 1017215.9422150883,
+        "p50Ns": 1002171,
+        "samples": 623
       },
       {
         "suite": "keymatch",
         "name": "gate 8x32 deps, 64 string patterns",
-        "avgNs": 173766.7413981431,
-        "p50Ns": 166659,
-        "samples": 3662
+        "avgNs": 136858.60326320308,
+        "p50Ns": 131609,
+        "samples": 4658
       },
       {
         "suite": "keymatch",
         "name": "gate 32x32 deps, 64 string patterns",
-        "avgNs": 602886.0732635586,
-        "p50Ns": 584009,
-        "samples": 1051
+        "avgNs": 463396.1375545852,
+        "p50Ns": 454108,
+        "samples": 1374
       },
       {
         "suite": "refresh",
         "name": "boundary refresh x1",
-        "avgNs": 27028.950345587924,
-        "p50Ns": 24457,
-        "samples": 23583
+        "avgNs": 32312.654433623782,
+        "p50Ns": 24906,
+        "samples": 19510
       },
       {
         "suite": "refresh",
         "name": "boundary refresh x8",
-        "avgNs": 187522.1443298969,
-        "p50Ns": 182545,
-        "samples": 3395
+        "avgNs": 213207.86116838487,
+        "p50Ns": 176309,
+        "samples": 2910
       },
       {
         "suite": "refresh",
         "name": "boundary refresh x32",
-        "avgNs": 741194.1007025761,
-        "p50Ns": 730019,
-        "samples": 854
+        "avgNs": 838823.7540760869,
+        "p50Ns": 718489,
+        "samples": 736
       },
       {
         "suite": "packs",
         "name": "small-page plain",
-        "avgNs": 61973.78480765475,
-        "p50Ns": 52039,
-        "samples": 10242
+        "avgNs": 59038.020423388974,
+        "p50Ns": 46440,
+        "samples": 10723
       },
       {
         "suite": "packs",
         "name": "small-page islands",
         "floorOf": "small-page plain",
-        "avgNs": 79195.91486974947,
-        "p50Ns": 67281,
-        "samples": 8023,
-        "ratioToFloor": 1.293
+        "avgNs": 74346.62402826855,
+        "p50Ns": 59910,
+        "samples": 8490,
+        "ratioToFloor": 1.29
       },
       {
         "suite": "packs",
         "name": "small-page resume",
         "floorOf": "small-page plain",
-        "avgNs": 76828.588592233,
-        "p50Ns": 68133,
-        "samples": 8240,
-        "ratioToFloor": 1.309
+        "avgNs": 70884.21340644584,
+        "p50Ns": 60217,
+        "samples": 8936,
+        "ratioToFloor": 1.297
       },
       {
         "suite": "packs",
         "name": "large-table-1k plain",
-        "avgNs": 4487588.488888889,
-        "p50Ns": 4142765,
-        "samples": 135
+        "avgNs": 3777073.950310559,
+        "p50Ns": 3558595,
+        "samples": 161
       },
       {
         "suite": "packs",
         "name": "large-table-1k islands",
         "floorOf": "large-table-1k plain",
-        "avgNs": 4465222.488888889,
-        "p50Ns": 4275055,
-        "samples": 135,
-        "ratioToFloor": 1.032
+        "avgNs": 3756936.1463414636,
+        "p50Ns": 3644499,
+        "samples": 164,
+        "ratioToFloor": 1.024
       },
       {
         "suite": "packs",
         "name": "large-table-1k resume",
         "floorOf": "large-table-1k plain",
-        "avgNs": 4521113.246268173,
-        "p50Ns": 4337008,
-        "samples": 134,
-        "ratioToFloor": 1.047
+        "avgNs": 3824056.695652174,
+        "p50Ns": 3660408,
+        "samples": 161,
+        "ratioToFloor": 1.029
       },
       {
         "suite": "slots",
         "name": "default slot, 3 element children",
-        "avgNs": 111.53525492279441,
-        "p50Ns": 109.256103515625,
-        "samples": 1393
+        "avgNs": 102.06461207405603,
+        "p50Ns": 100.56201171781868,
+        "samples": 1516
       },
       {
         "suite": "slots",
         "name": "slice floor n=100",
-        "avgNs": 44.90484492131105,
-        "p50Ns": 40.08471679780632,
-        "samples": 3460
+        "avgNs": 50.67101441819025,
+        "p50Ns": 48.13598632719368,
+        "samples": 3067
       },
       {
         "suite": "slots",
         "name": "default slot, 100 element children",
         "floorOf": "slice floor n=100",
-        "avgNs": 152.72253755046535,
-        "p50Ns": 147.145263671875,
-        "samples": 1014,
-        "ratioToFloor": 3.671
+        "avgNs": 122.23994834846177,
+        "p50Ns": 120.49609375,
+        "samples": 1259,
+        "ratioToFloor": 2.503
       },
       {
         "suite": "slots",
         "name": "named slot, 100 element children",
         "floorOf": "slice floor n=100",
-        "avgNs": 159.4430139072155,
-        "p50Ns": 153.68359375,
-        "samples": 971,
-        "ratioToFloor": 3.834
+        "avgNs": 131.37250234974937,
+        "p50Ns": 129.6123046875,
+        "samples": 1172,
+        "ratioToFloor": 2.693
       },
       {
         "suite": "slots",
         "name": "default slot, render-prop child",
-        "avgNs": 187.45301037299924,
-        "p50Ns": 167.38818359375,
-        "samples": 820
+        "avgNs": 161.30433619449013,
+        "p50Ns": 152.957275390625,
+        "samples": 950
       },
       {
         "suite": "slots",
         "name": "default slot, render-prop child, no scoped props",
-        "avgNs": 193.07318591831313,
-        "p50Ns": 180.924072265625,
-        "samples": 794
+        "avgNs": 172.92826155323093,
+        "p50Ns": 164.1181640625,
+        "samples": 885
       },
       {
         "suite": "reactivity",
         "name": "plain object write x10k",
-        "avgNs": 8197.76936340332,
-        "p50Ns": 8186.67578125,
-        "samples": 16
+        "avgNs": 11501.4818359375,
+        "p50Ns": 11498.355712890625,
+        "samples": 10
       },
       {
         "suite": "reactivity",
         "name": "signal write, no subscribers x10k",
         "floorOf": "plain object write x10k",
-        "avgNs": 660397.0134436401,
-        "p50Ns": 653774,
-        "samples": 967,
-        "ratioToFloor": 79.858
+        "avgNs": 495223.4577846631,
+        "p50Ns": 494509,
+        "samples": 1291,
+        "ratioToFloor": 43.007
       },
       {
         "suite": "reactivity",
         "name": "signal write, 1 effect x10k",
         "floorOf": "plain object write x10k",
-        "avgNs": 2362429.40754717,
-        "p50Ns": 2345050,
-        "samples": 265,
-        "ratioToFloor": 286.447
+        "avgNs": 2208962.4169611307,
+        "p50Ns": 2184145,
+        "samples": 283,
+        "ratioToFloor": 189.953
       },
       {
         "suite": "reactivity",
         "name": "signal write fanned out to 100 effects x1k",
-        "avgNs": 11599974.7,
-        "p50Ns": 11554521,
-        "samples": 50
+        "avgNs": 8897266.925373135,
+        "p50Ns": 8875870,
+        "samples": 67
       },
       {
         "suite": "reactivity",
         "name": "batch of 3 writes into one effect x1k",
-        "avgNs": 579795.8604014599,
-        "p50Ns": 576427,
-        "samples": 1096
+        "avgNs": 489948.47344110854,
+        "p50Ns": 484902,
+        "samples": 1299
       },
       {
         "suite": "reactivity",
         "name": "plain deep walk x100",
-        "avgNs": 2773126.081081081,
-        "p50Ns": 2753442,
-        "samples": 222
+        "avgNs": 2905472.3726415094,
+        "p50Ns": 2885672,
+        "samples": 212
       },
       {
         "suite": "reactivity",
         "name": "watch(deep) 1 mutation, {count} state x1k",
-        "avgNs": 445227.98458304134,
-        "p50Ns": 435615,
-        "samples": 1427
+        "avgNs": 312708.9183070866,
+        "p50Ns": 304860,
+        "samples": 2032
       },
       {
         "suite": "reactivity",
         "name": "watch(deep) 1 mutation, 200-row state x100",
         "floorOf": "plain deep walk x100",
-        "avgNs": 7077378.373493976,
-        "p50Ns": 6834580,
-        "samples": 83,
-        "ratioToFloor": 2.482
+        "avgNs": 7269557.195121951,
+        "p50Ns": 7100010,
+        "samples": 82,
+        "ratioToFloor": 2.46
       },
       {
         "suite": "reactivity",
         "name": "watch(deep) 8 mutations per batch, 200-row state x100",
         "floorOf": "plain deep walk x100",
-        "avgNs": 7293347.444444444,
-        "p50Ns": 7132118,
-        "samples": 81,
-        "ratioToFloor": 2.59
+        "avgNs": 7753803.815789473,
+        "p50Ns": 7655599,
+        "samples": 76,
+        "ratioToFloor": 2.653
       },
       {
         "suite": "reactivity",
         "name": "watch(deep: 1) flat 200-key state x1k",
-        "avgNs": 5170837.401709402,
-        "p50Ns": 5154734,
-        "samples": 117
+        "avgNs": 4105216.2565789474,
+        "p50Ns": 4075988,
+        "samples": 152
       },
       {
         "suite": "reactivity",
         "name": "turn-boundary dirty walk x100",
         "floorOf": "plain deep walk x100",
-        "avgNs": 69207156.58333333,
-        "p50Ns": 67113321,
-        "samples": 12,
-        "ratioToFloor": 24.374
+        "avgNs": 50908219.333333336,
+        "p50Ns": 50928571,
+        "samples": 9,
+        "ratioToFloor": 17.649
       },
       {
         "suite": "reactivity",
         "name": "diamond write + read x1k",
-        "avgNs": 794193.6155778895,
-        "p50Ns": 770319,
-        "samples": 796
+        "avgNs": 585863.7386888274,
+        "p50Ns": 571502,
+        "samples": 1083
       },
       {
         "suite": "reactivity",
         "name": "50-deep computed chain write + read x1k",
-        "avgNs": 6641365.010752688,
-        "p50Ns": 6634609,
-        "samples": 93
+        "avgNs": 5478963.03539823,
+        "p50Ns": 5468313,
+        "samples": 113
       },
       {
         "suite": "reactivity",
         "name": "value-stable computed write (cutoff) x10k",
-        "avgNs": 2901793.1627906975,
-        "p50Ns": 2856096,
-        "samples": 215
+        "avgNs": 2667170.570212766,
+        "p50Ns": 2650615,
+        "samples": 235
       },
       {
         "suite": "reactivity",
         "name": "re-track: effect with 50 deps re-running x1k",
-        "avgNs": 5993110.42,
-        "p50Ns": 5942078,
-        "samples": 100
+        "avgNs": 4982638.098360656,
+        "p50Ns": 4961711,
+        "samples": 122
       },
       {
         "suite": "reactivity",
         "name": "$set replace of 10-key object x1k",
-        "avgNs": 2326099.3866171003,
-        "p50Ns": 2305761,
-        "samples": 269
+        "avgNs": 2046639.6525974027,
+        "p50Ns": 2025025,
+        "samples": 308
       },
       {
         "suite": "reactivity",
         "name": "Map set+delete churn with size/has subscriber x1k",
-        "avgNs": 679515.0547798066,
-        "p50Ns": 658098,
-        "samples": 931
+        "avgNs": 606481.0143953934,
+        "p50Ns": 594462,
+        "samples": 1042
       },
       {
         "suite": "reactivity",
         "name": "array push+pop churn with length subscriber x1k",
-        "avgNs": 2352816.703007519,
-        "p50Ns": 2309756,
-        "samples": 266
+        "avgNs": 1702071.0621621623,
+        "p50Ns": 1684089,
+        "samples": 370
       },
       {
         "suite": "reactivity",
         "name": "untracked nested object read x10k",
-        "avgNs": 1342175.813163482,
-        "p50Ns": 1333842,
-        "samples": 471
+        "avgNs": 1149059.7114337569,
+        "p50Ns": 1142391,
+        "samples": 551
       },
       {
         "suite": "reactivity",
         "name": "create 10k object signals",
-        "avgNs": 10155797.07142857,
-        "p50Ns": 7195279,
-        "samples": 28
+        "avgNs": 8404035,
+        "p50Ns": 5735348,
+        "samples": 34
       },
       {
         "suite": "reactivity",
         "name": "create-and-stop 1k effects over 5 deps",
-        "avgNs": 1080930.8264150943,
-        "p50Ns": 738859,
-        "samples": 265
+        "avgNs": 970316.712264151,
+        "p50Ns": 712502,
+        "samples": 212
       },
       {
         "suite": "reactivity",
         "name": "signal() on non-proxyable roots x1k",
-        "avgNs": 59745.42724398889,
-        "p50Ns": 50025,
-        "samples": 10439
+        "avgNs": 51819.37491861979,
+        "p50Ns": 51761.027587890625,
+        "samples": 12
       },
       {
         "suite": "reactivity",
         "name": "read non-proxyable values off an object signal x10k",
-        "avgNs": 1103812.062937063,
-        "p50Ns": 1095398,
-        "samples": 572
+        "avgNs": 937355.2816691506,
+        "p50Ns": 932078,
+        "samples": 671
       },
       {
         "suite": "renderqueue",
         "name": "parent re-render, 1000 children",
-        "avgNs": 3221407.2879581153,
-        "p50Ns": 2976589,
-        "samples": 191
+        "avgNs": 2250465.1277372264,
+        "p50Ns": 2194085,
+        "samples": 274
       },
       {
         "suite": "renderqueue",
         "name": "queue 5000 empty jobs during a flush",
-        "avgNs": 271015.3324775353,
-        "p50Ns": 263687,
-        "samples": 2337
+        "avgNs": 228538.1793851718,
+        "p50Ns": 220920,
+        "samples": 2765
+      },
+      {
+        "suite": "normalize",
+        "name": "normalize 1000 plain children x100",
+        "avgNs": 1009838.1958266452,
+        "p50Ns": 996965,
+        "samples": 623
       },
       {
         "suite": "children",
         "name": "plain child, one value x1k",
-        "avgNs": 82163.27010229186,
-        "p50Ns": 79369,
-        "samples": 7723
+        "avgNs": 72693.43659067476,
+        "p50Ns": 68804,
+        "samples": 8729
       },
       {
         "suite": "children",
         "name": "computed child, one value x1k",
         "floorOf": "plain child, one value x1k",
-        "avgNs": 92959.61244509518,
-        "p50Ns": 89445,
-        "samples": 6830,
-        "ratioToFloor": 1.127
+        "avgNs": 81537.47526798399,
+        "p50Ns": 76746,
+        "samples": 7743,
+        "ratioToFloor": 1.115
       },
       {
         "suite": "children",
         "name": "plain child, list of 10 x1k",
-        "avgNs": 237811.62438840797,
-        "p50Ns": 229916,
-        "samples": 2657
+        "avgNs": 226102.97307001796,
+        "p50Ns": 217464,
+        "samples": 2785
       },
       {
         "suite": "children",
         "name": "computed child, list of 10 x1k",
         "floorOf": "plain child, list of 10 x1k",
-        "avgNs": 302166.0333174679,
-        "p50Ns": 291428,
-        "samples": 2101,
-        "ratioToFloor": 1.268
+        "avgNs": 283852.815433213,
+        "p50Ns": 272993,
+        "samples": 2216,
+        "ratioToFloor": 1.255
       }
     ],
     "bytes": [
