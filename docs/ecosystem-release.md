@@ -53,6 +53,15 @@ own build and tests; only an app keeps `sigx` in `dependencies`. Core's own
 packs ship that shape (signalxjs/core#633 phase 2), `sync:core` writes it for a
 consumer's publishable packages, and `verify:catalog` asserts it.
 
+A library that needs a later minor raises its own **floor**: `^X.Y.0` for that
+core package, in that library only. It needs one when it uses an export added in
+X.Y, or when its **built** `.d.ts` names a type added there, which TypeScript
+does by itself for an inferred component type (`import("sigx").SlotContent`
+since 1.1). With `^X.0.0` an app could install a core without that type. Find
+these packages by building against the new core and searching `dist`, not by
+reading the source. `sync:core` keeps a raised floor and `verify:catalog`
+accepts it up to the catalog's minor.
+
 The consequence for releases: while an ecosystem package on npm still declares
 `^0.12.0` and a sibling has moved to `^0.13.0`, any app depending on both resolves
 **two** copies. The window is real but it closes as each tier publishes — which is
@@ -148,11 +157,21 @@ pnpm sync:core X.Y
 #    after a publish, and the previous tier just published.
 pnpm install --no-frozen-lockfile --prefer-online
 pnpm verify:catalog      # no inline core deps; every catalog core entry is ^X.Y.0;
-                         # every publishable package peers on core at ^X.0.0
+                         # every publishable package peers on core at ^X.0.0,
+                         # or at a floor it raised itself (§1)
 pnpm build
 pnpm typecheck
 pnpm test
 ```
+
+> **Before the first core minor, check the scripts.** Repos adopted before core
+> 1.0 have `sync-core.mjs` and `lib/core-deps.mjs` without the peer shape, and
+> their publishable packages say `"@sigx/runtime-core": "catalog:"` in
+> `peerDependencies`. That publishes the catalog's own range, so a sync to 1.1
+> raises **every** library's floor to `^1.1.0`, and nothing reports it. Take
+> the scripts from [`repo-template`](https://github.com/signalxjs/repo-template)
+> first (merge them where a repo added its own checks, as lynx did; `grep peerRangeFor scripts/lib/core-deps.mjs` must find it), then run
+> `sync:core`: it rewrites those peers to `^1.0.0`.
 
 > **Step 0 is where the first live rollout went wrong.** These local checkouts drift
 > — nothing routinely pulls them — and on the 0.13.0 run four of them were 2–10
