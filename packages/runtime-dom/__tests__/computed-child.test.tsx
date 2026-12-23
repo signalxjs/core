@@ -34,4 +34,33 @@ describe('computed child', () => {
         expect(p.querySelector('b')).toBe(b);
         expect(p.querySelector('i')).toBe(i);
     });
+
+    it('renders every item of a list, and keeps them as it grows and shrinks (#800)', () => {
+        const items = signal<{ v: string[] }>({ v: [] });
+        const child = computed(() => items.v.map((id) => jsx('u', { children: id }, id)));
+        const App = component(() => () => jsx('p', {
+            children: [jsx('b', { children: 'a' }), child as any, jsx('i', { children: 'z' })]
+        }));
+        const container = document.createElement('div');
+        render(jsx(App, {}), container);
+        const p = container.querySelector('p')!;
+        const last = p.querySelector('i');
+        expect(p.textContent).toBe('az');
+
+        items.v = ['1'];
+        expect(p.textContent).toBe('a1z');
+        const one = p.querySelector('u');
+
+        items.v = ['1', '2'];
+        expect(p.textContent).toBe('a12z');
+        expect(p.querySelector('u')).toBe(one);
+
+        items.v = ['2', '1', '3'];
+        expect(p.textContent).toBe('a213z');
+        expect(p.querySelectorAll('u')[1]).toBe(one);
+
+        items.v = [];
+        expect(p.textContent).toBe('az');
+        expect(p.querySelector('i')).toBe(last);
+    });
 });

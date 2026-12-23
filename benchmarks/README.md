@@ -83,6 +83,7 @@ data as the scenarios.
 | `slots`    | `createSlots(children).default(...)` — the slot read every component with children makes, against a `slice` floor |
 | `reactivity` | signal/computed/effect propagation, and the `watch(deep)` traversal, against a plain-write and a plain-walk floor |
 | `renderqueue` | the client render queue: a parent re-rendering 1,000 children (what an app pays), and queueing 5,000 empty jobs during a flush (the queue alone, where a few ns per job show) |
+| `children` | `computed` children beside siblings, one value and a list of ten, against the same element with the plain value |
 
 ### The reactivity suite is batch-sized (#636)
 
