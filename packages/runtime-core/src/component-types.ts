@@ -601,6 +601,8 @@ export type ComponentFactory<TCombined extends Record<string, any>, TRef, TSlots
     __name?: string;
     /** @internal Stable island identity based on file path (injected by sigxIslandsPlugin) */
     __islandId?: string;
+    /** @internal Marks the `Defer` component for the server renderer (set in defer.ts) */
+    __defer?: boolean;
     /** @internal Type brand for props */
     __props: StripInternalMarkers<TCombined>;
     /** @internal Type brand for events */

@@ -85,6 +85,8 @@ export interface DirectiveDefinition<T = any, El = any> extends DirectiveDefinit
     updated?(el: El, binding: DirectiveBinding<T>): void;
     /** Called before the element is removed from the DOM */
     unmounted?(el: El, binding: DirectiveBinding<T>): void;
+    /** @internal Set by `defineDirective`, read by `isDirective` */
+    [__DIRECTIVE__]?: true;
 }
 
 /**
@@ -128,7 +130,7 @@ export interface MarkedDirectiveDefinition<T = any, El = any> extends DirectiveD
  * ```
  */
 export function defineDirective<T = any, El = any>(definition: DirectiveDefinition<T, El>): DirectiveDefinition<T, El> {
-    (definition as MarkedDirectiveDefinition<T, El>)[__DIRECTIVE__] = true;
+    definition[__DIRECTIVE__] = true;
     return definition;
 }
 

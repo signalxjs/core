@@ -16,9 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `onMounted`, signalxjs/lynx#1193) changed the state but left the old value
   painted. A scheduler (render) effect notified during its own run now owes one
   re-run, queued after the run unwinds and drained before `render()` or the
-  write returns. It still never re-enters mid-run (#18), and a render writing
-  its own dependency now trips the dev runaway guard (`Unbounded render
-  flush`) where it used to stop silently after one pass. Plain effects (no
+  write returns. It still never re-enters mid-run (#18). A render that writes
+  its own dependency used to stop silently after one pass: in dev it now trips
+  the runaway guard (`Unbounded render flush`), and in production it stops
+  after 128 owed re-runs in a row instead of looping. Plain effects (no
   `scheduler`) keep dropping re-entrant notifications. Observable changes: an
   ancestor renders one extra time in these cases, and workarounds that
   re-render on mount "if the state moved on during the mount" are no longer
@@ -30,6 +31,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   previously masked because its write was dropped mid-render. Handlers now see
   the element regain focus; code relying on `onFocus` NOT firing on that
   restore will see it fire once.
+
+## [1.0.2] — 2026-12-18
+
+### Fixed
+
+- **`@sigx/server-renderer`: hydration removes server-rendered nodes no client
+  vnode claims (#733).** When the client's first render disagreed with the
+  server's HTML inside an element, the mismatch recoveries inserted the
+  client's node and left the server's in place, untracked, so the first patch
+  drew the client's version next to it (a code block hydrated from
+  highlighted SSR spans showed every line twice). Unclaimed server nodes are
+  now removed, except where a prop (`innerHTML`, `textContent`) wrote the
+  element's content; `__DEV__` warns when they include real content. A page
+  observes this only where SSR and client already disagreed, including nodes a
+  script or browser extension injected into a sigx-rendered element before
+  hydration. Details in `packages/server-renderer/CHANGELOG.md`.
+- **`@sigx/server`: a client disconnecting mid-stream no longer logs a handler
+  error (#728).** A cancelled `serverStream` body used to surface
+  `ERR_INVALID_STATE: Controller is already closed` as `[sigx server] "<name>"
+  threw` (and through `onError`). A cancel is now the normal end of the
+  stream: the late value is dropped, nothing is reported, and the generator is
+  still returned so its `finally` blocks run.
+- **`@sigx/runtime-core`: types state what the code already does (#757, #758).**
+  `useData`'s implementation signature accepts the server-function tuple its
+  overload promises (`resolveKeyResult`'s parameter widens to match), and the
+  `Defer` and directive markers are declared on `ComponentFactory`
+  (`__defer?`) and `DirectiveDefinition` (`[__DIRECTIVE__]?`). Types only, all
+  additive, and the emitted JavaScript is byte-identical; found compiling the
+  server renderer with Velt (velt-lang/velt#379).
 
 ## [1.0.1] — 2026-09-18
 
@@ -2164,7 +2194,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/signalxjs/core/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/signalxjs/core/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/signalxjs/core/compare/v0.15.6...v1.0.0
 [0.15.6]: https://github.com/signalxjs/core/compare/v0.15.5...v0.15.6

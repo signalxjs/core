@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-18
+
 ### Fixed
 
 - **A client disconnecting mid-stream no longer logs a handler error (#728).**

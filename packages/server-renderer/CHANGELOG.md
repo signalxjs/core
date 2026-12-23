@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-18
+
 ### Fixed
 
 - **Hydration removes server-rendered nodes no client vnode claims (#733).**
