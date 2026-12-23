@@ -138,8 +138,8 @@ describe('normalizeSubTree', () => {
     });
 
     it('normalizes raw string/number items of an array result into Text VNodes', () => {
-        // A later patch re-parents every Fragment child (`child.parent = …`),
-        // which a raw string cannot carry — this crashed on the first update
+        // The patch path writes to every Fragment child, which a raw string
+        // cannot carry — this crashed on the first update
         // of a component whose render returned ['a: ', n] (found via #575).
         const result = normalizeSubTree(['a: ', 5] as any);
         expect(result.type).toBe(Fragment);

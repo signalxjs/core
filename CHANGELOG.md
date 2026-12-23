@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@sigx/runtime-core`: removed children can be garbage collected (#774).** A
+  child removed from a list stayed in memory, with everything its setup held,
+  for as long as a sibling mounted together with it lived. Two internal links
+  nothing read held it: `vnode.parent` and `__vnode` on host nodes. Neither is
+  set any more. `VNode.parent` stays in the type, deprecated.
+
 ## [1.1.1] — 2026-12-23
 
 ### Upgrading

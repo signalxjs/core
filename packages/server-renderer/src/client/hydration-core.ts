@@ -57,8 +57,7 @@ interface PendingBoundary {
  * The bridge rides an expando on the placeholder element rather than a
  * module-level map: the reference then lives exactly as long as the
  * placeholder does, so nothing needs clearing on SPA navigation and no entry
- * can go stale. Same discipline as the renderer's `element.__vnode` and
- * `hydrate()`'s `container._vnode`.
+ * can go stale. Same discipline as `hydrate()`'s `container._vnode`.
  */
 type PendingCarrier = { __sigxPendingBoundary?: PendingBoundary };
 
