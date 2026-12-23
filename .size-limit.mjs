@@ -93,7 +93,7 @@ export default [
     // renderer, which moved here from @sigx/server-renderer. The fixture
     // namespace-re-exports everything, so it counts them; a client bundle
     // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
-    // Sat at 15.09 KB together with #741.
+    // Sat at 15.09 KB (14.97 KB before the dependency update in #754).
     limit: '15.15 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
