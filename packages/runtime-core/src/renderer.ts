@@ -1,4 +1,4 @@
-import { VNode, Fragment, JSXElement, Text, Comment, EMPTY_PROPS } from './jsx-runtime.js';
+import { VNode, Fragment, JSXElement, Text, Comment, Template, EMPTY_PROPS } from './jsx-runtime.js';
 import { effect, signal, untrack } from '@sigx/reactivity';
 import { withoutOwnerTracking, collectSetupScope, takeSetupDisposers } from '@sigx/reactivity/internals';
 import { ComponentSetupContext, setCurrentInstance, getCurrentInstance, MountContext, ViewFn, SetupFn } from './component.js';
@@ -336,6 +336,12 @@ export function createRenderer<HostNode = any, HostElement = any>(
             vnode.dom = node;
             hostInsert(node, container, before);
             return;
+        }
+
+        if (vnode.type === Template) {
+            // Precompiled markup exists only in server builds (jsxTemplate);
+            // a browser build compiles JSX to jsx() calls.
+            throw new Error('[sigx] a precompiled template (jsxTemplate) can only be rendered on the server');
         }
 
         if (vnode.type === Fragment) {
@@ -1102,7 +1108,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
             const setupResult = collectSetupScope(() => untrack(() => setup(ctx)));
             setupDisposers = takeSetupDisposers();
             // Async setup is only supported on server - check for promise
-            if (setupResult && typeof (setupResult as any).then === 'function') {
+            if (setupResult && typeof setupResult !== 'function' && typeof (setupResult as any).then === 'function') {
                 throw asyncSetupClientError(componentName ?? 'anonymous');
             }
             renderFn = setupResult as ViewFn;
@@ -1263,7 +1269,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
                             runDisposers(takeSetupDisposers());
                             throw e;
                         }
-                        if (setupResult && typeof (setupResult as any).then === 'function') {
+                        if (setupResult && typeof setupResult !== 'function' && typeof (setupResult as any).then === 'function') {
                             throw asyncSetupClientError(componentName ?? 'anonymous');
                         }
                         ctx.renderFn = applyErrorScope(ctx, setupResult as ViewFn);

@@ -1,6 +1,6 @@
 {
     "name": "@sigx/cache",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Cache policy for SignalX's value-first async — staleTime, gcTime, revalidation, keepPreviousData, invalidate() and optimistic mutate() on the rfc-async §7 pack contract",
     "type": "module",
     "main": "./dist/index.js",
@@ -49,10 +49,10 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "esbuild": "^0.28.2",
         "typescript": "^7.0.2",
-        "vite": "^8.3.0",
+        "vite": "^8.3.4",
         "@sigx/reactivity": "workspace:^",
         "@sigx/runtime-core": "workspace:^"
     },

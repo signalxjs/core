@@ -9,7 +9,7 @@
 // ============================================================================
 
 import type { Topic, Subscription } from "../models/index.js";
-import { onUnmounted } from "../component.js";
+import { getCurrentInstance, onUnmounted } from "../component.js";
 
 const topics = new Set<Topic<unknown>>();
 const creationHandlers = new Set<(topic: Topic<unknown>) => void>();
@@ -92,11 +92,7 @@ export function onTopicCreated(handler: (topic: Topic<unknown>) => void): Subscr
     const unsubscribe = () => {
         creationHandlers.delete(handler);
     };
-    try {
-        onUnmounted(unsubscribe);
-    } catch {
-        // Not in a context that supports auto-cleanup
-    }
+    if (getCurrentInstance()) onUnmounted(unsubscribe);
     return { unsubscribe };
 }
 
@@ -148,11 +144,7 @@ export function subscribeTopics(
 
     // Auto-unsubscribe with the component when used inside a setup, matching
     // Topic.subscribe / onTopicCreated.
-    try {
-        onUnmounted(unsubscribe);
-    } catch {
-        // Not in a context that supports auto-cleanup
-    }
+    if (getCurrentInstance()) onUnmounted(unsubscribe);
 
     return { unsubscribe };
 }

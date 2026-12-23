@@ -4,31 +4,50 @@ name: Bench nightly
 #
 # `bench-ab` compares a PR against its own base, so it sees the cost of ONE
 # change. Ten PRs costing 2% each pass it individually while the absolute number
-# rots 22%. Only a comparison against a fixed baseline sees that, and that is
-# what runs here: `bench:quick:enforce`, against the committed
-# `benchmarks/results/baseline.json`.
+# rots 22%. Only a comparison against a FIXED point sees that, and that is what
+# runs here: the latest stable release tag (the anchor) against `main`, measured
+# INTERLEAVED on one runner by the same `ab.ts` / `ab-report.ts` pair as
+# `bench-ab`, with `--enforce`. The question it answers is "is `main` slower
+# than what we last shipped?", which is the one a release needs answered.
 #
-# This has never been possible before. `check-regression.ts` drops every
-# `kind: 'time'` row when the machine fingerprint differs from the baseline —
-# CPU model string plus Node major, from `results.ts` — and the baseline used to
-# record a dev laptop, so CI's timing enforcement was disarmed by construction.
-# The baseline is now recorded ON the bench VM, which is also what runs this job.
+# WHY AN A/B AND NOT THE COMMITTED BASELINE (#761). Until the Azure bench VM was
+# retired this job ran `bench:quick:enforce` against
+# `benchmarks/results/baseline.json`, recorded on that same VM. On GitHub-hosted
+# runners a stored baseline cannot gate timings: the hardware changes from run
+# to run, and worse, hosted runners frequently report the very CPU model the
+# baseline was recorded on (`AMD EPYC 9V74`), so `check-regression`'s
+# fingerprint check would PASS and enforce dedicated-VM numbers on a shared
+# vCPU. Measuring both refs in the same job needs no stored timings at all, and
+# a row whose own spread is too wide to resolve anything reads `noisy` and
+# claims nothing.
+#
+# The anchor moves forward with every release, so drift is caught per release
+# cycle, not since the beginning of time. To measure against an older point,
+# dispatch this workflow with an explicit `anchor`.
 #
 # NIGHTLY, NOT PER-PR, on purpose:
-#   - it needs no per-PR baseline discipline;
 #   - it cannot wedge the merge queue;
 #   - drift is a daily-cadence problem, and a nightly failure names the day it
 #     started, which is usually enough to name the PR.
 #
-# When it goes red, the question is "which of yesterday's merges did this", not
-# "whose PR is blocked".
+# When it goes red, the question is "which merge since the last release did
+# this", not "whose PR is blocked".
 on:
   schedule:
-    # 03:12 UTC. Off the hour because the top of the hour is GitHub's most
-    # contended scheduler slot, and off any other sigx cron so two repos do not
-    # queue for the one shared runner at the same instant.
+    # 03:12 UTC. Off the hour, because the top of the hour is GitHub's most
+    # contended scheduler slot.
     - cron: '12 3 * * *'
   workflow_dispatch:
+    inputs:
+      anchor:
+        description: 'Ref to measure main against. Defaults to the latest stable release tag (vX.Y.Z).'
+        required: false
+        type: string
+      rounds:
+        description: 'Interleaved rounds per side (>= 2).'
+        required: false
+        default: '7'
+        type: string
 
 permissions: {}
 
@@ -37,75 +56,91 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  wake:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - uses: azure/login@v3
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Start the bench VM
-        env:
-          RG: ${{ secrets.AZURE_RG }}
-          VM: ${{ secrets.AZURE_VM_NAME }}
-        run: |
-          az vm start -g "$RG" -n "$VM"
-          state=$(az vm get-instance-view -g "$RG" -n "$VM" \
-            --query "instanceView.statuses[?starts_with(code,'PowerState/')].code | [0]" -o tsv)
-          echo "power state: $state"
-          [ "$state" = "PowerState/running" ] || {
-            echo "::error::Bench VM did not reach a running state ($state)."
-            exit 1
-          }
-
   enforce:
-    needs: wake
-    runs-on: [self-hosted, linux, x64, bench]
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      ANCHOR_INPUT: ${{ inputs.anchor }}
+      # Seven, not bench-ab's five: unanimity across R rounds is a sign test at
+      # p = 2^-R, and nobody is watching this job at 03:12, so it should be
+      # harder to fail by chance than a PR comment is to mislead.
+      ROUNDS: ${{ inputs.rounds || '7' }}
     steps:
+      # fetch-depth 0: the anchor is checked out as a worktree of this clone,
+      # and the tags are how the default anchor is found.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
         with:
-          # MUST match the baseline's Node MAJOR. `check-regression` compares
-          # `nodeMajor(baselineMeta.node)` against the running version and skips
-          # every timing row on a mismatch — with a warning, not a failure. Bump
-          # this and the gate silently disarms itself while still reporting
-          # green, which is precisely the failure mode this workflow exists to
-          # end. Re-record the baseline in the same PR as any bump.
           node-version: '24'
           cache: 'pnpm'
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Check out the anchor alongside
+        run: |
+          set -euo pipefail
+          if [ -n "$ANCHOR_INPUT" ]; then
+            anchor="$ANCHOR_INPUT"
+          else
+            # The newest STABLE tag reachable from main: a prerelease (`-rc.N`)
+            # is not something we shipped as `latest`.
+            anchor=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' HEAD)
+          fi
+          anchor_sha=$(git rev-parse --verify "$anchor^{commit}")
+          echo "anchor $anchor -> $anchor_sha; main -> $(git rev-parse HEAD)"
+          {
+            echo "ANCHOR=$anchor"
+            echo "ANCHOR_SHA=$anchor_sha"
+            echo "HEAD_SHA=$(git rev-parse HEAD)"
+          } >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/anchor" "$anchor_sha"
 
-      - name: Build
-        run: pnpm build
+      - name: Install and build both sides
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm build
+          cd "$RUNNER_TEMP/anchor"
+          pnpm install --frozen-lockfile
+          pnpm build
 
-      # --enforce implies --require-baseline-rows, so a quick bench added
-      # without a baseline entry fails here too rather than gating nothing.
-      #
-      # It also re-runs the whole quick suite once before failing on a timing,
-      # as a noise filter, and only exits 1 if the regression reproduces. That
-      # matters more here than anywhere: this job has no human watching it at
-      # 03:12, so a single flaky row must not open an issue's worth of noise.
-      - name: Enforce against the committed baseline
-        run: pnpm --filter @sigx/benchmarks bench:quick:enforce
+      # main's `ab.ts` drives both sides, running each side's OWN quick.ts by
+      # path, so the anchor need not define any script main introduced.
+      - name: Interleaved A/B
+        run: |
+          node --conditions production benchmarks/src/ab.ts \
+            --base-dir="$RUNNER_TEMP/anchor" \
+            --head-dir="$GITHUB_WORKSPACE" \
+            --rounds="$ROUNDS" \
+            --out="$RUNNER_TEMP/rounds.json"
+
+      # --enforce: fails on a UNANIMOUS timing regression that clears both the
+      # minimum effect and the row's own spread, or on a payload-byte increase
+      # past the threshold. A `noisy` row never fails.
+      - name: Enforce against the anchor
+        run: |
+          node --conditions production benchmarks/src/ab-report.ts \
+            --rounds-file="$RUNNER_TEMP/rounds.json" \
+            --markdown="$RUNNER_TEMP/bench.md" \
+            --enforce \
+            --title="anchor \`$ANCHOR\` (\`${ANCHOR_SHA:0:7}\`) → main \`${HEAD_SHA:0:7}\`, interleaved over $ROUNDS rounds on this runner."
+
+      # always(): an --enforce failure must still publish the table explaining it.
+      - name: Job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/bench.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: bench-nightly-results
-          path: benchmarks/results/quick-latest.json
+          path: |
+            ${{ runner.temp }}/rounds.json
+            ${{ runner.temp }}/bench.md
           if-no-files-found: ignore

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The renderer writes precompiled markup (#764): a `Template` vnode, made by
+  the JSX runtime's `jsxTemplate`/`jsxTemplateString`, renders the same bytes
+  as the `jsx()` tree it was compiled from, in `renderToString` and in
+  streams. `escapeHtml` and the attribute rules moved to
+  `@sigx/runtime-core`, so both share one definition.
+- A Velt build escapes HTML with Velt's native escaper (#766).
+  `@sigx/runtime-core` imports its escaper as `#escape-html`; that package's
+  `imports` map it to `src/utils/escape-html.velt.ts` (a re-export of
+  `velt/text`'s `escapeHtml`) under the `velt` condition and to
+  `src/utils/escape-html.ts` otherwise. Both write the same bytes (`& < > " '` as
+  `&amp; &lt; &gt; &quot; &#39;`). Node, Vite and the published dist are
+  unchanged: they never match `velt`.
+- **`SSRPlugin.server.claims`: the components a plugin's component hooks act
+  on (#770).** Optional: `component(type)` and `callSite(props)`. Read only by
+  Velt builds, where a component with an SSR writer (`ssrWriter`) writes its
+  HTML directly. A claimed component renders through the normal path, with its
+  hooks. A plugin without `claims` still sees every component.
+- **SSR writers for Velt builds (#770).** `ssrWriter`, `writeChild` and
+  `renderFallback`, exported by `@sigx/server-renderer/server` under the
+  `"velt"` condition only. Node builds don't load them. A writer that throws
+  fails like a component whose render throws: its output is taken back, an
+  enclosing `errorScope` gets the error, and otherwise the error HTML replaces
+  it and its siblings render.
+
+## [1.0.2] - 2026-12-18
+
 ### Fixed
 
 - **Hydration removes server-rendered nodes no client vnode claims (#733).**

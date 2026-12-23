@@ -214,6 +214,7 @@ describe("lifetime: 'transient'", () => {
     it('registers caller-owned disposal via onUnmounted per instance', () => {
         const useThing = defineFactory(() => ({}), 'transient');
 
+        setCurrentInstance({} as ComponentSetupContext); // in a component's setup
         useThing();
         useThing();
 

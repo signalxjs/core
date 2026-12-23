@@ -1,6 +1,6 @@
 {
     "name": "@sigx/runtime-core",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Runtime core for SignalX",
     "type": "module",
     "main": "./dist/index.js",
@@ -37,6 +37,12 @@
             "import": "./dist/index.js"
         }
     },
+    "imports": {
+        "#escape-html": {
+            "velt": "./src/utils/escape-html.velt.ts",
+            "default": "./src/utils/escape-html.ts"
+        }
+    },
     "files": [
         "dist",
         "src"
@@ -44,9 +50,6 @@
     "scripts": {
         "build": "vite build && vite build --mode prod-dist && tsc --emitDeclarationOnly",
         "dev": "vite build --watch",
-        "test": "tsc --noEmit -p tsconfig.test.json && vitest run",
-        "test:watch": "vitest",
-        "test:types": "tsc --noEmit -p tsconfig.test.json",
         "prepublishOnly": "pnpm run build"
     },
     "keywords": [
@@ -79,9 +82,9 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "typescript": "^7.0.2",
-        "vite": "^8.3.0",
+        "vite": "^8.3.4",
         "vitest": "^4.1.11",
         "@sigx/reactivity": "workspace:^"
     },

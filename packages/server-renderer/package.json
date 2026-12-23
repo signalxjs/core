@@ -1,6 +1,6 @@
 {
     "name": "@sigx/server-renderer",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Server-side rendering and client hydration for SigX",
     "type": "module",
     "main": "./dist/index.js",
@@ -13,6 +13,7 @@
             "import": "./dist/index.js"
         },
         "./server": {
+            "velt": "./src/server/velt.ts",
             "types": "./dist/server/index.d.ts",
             "development": "./dist/server/index.js",
             "production": "./dist/server/index.prod.js",
@@ -76,9 +77,9 @@
         "@sigx/resume": "workspace:^",
         "@sigx/server": "workspace:^",
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "typescript": "^7.0.2",
-        "vite": "^8.3.0",
+        "vite": "^8.3.4",
         "sigx": "workspace:^"
     },
     "publishConfig": {

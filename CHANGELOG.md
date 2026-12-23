@@ -6,6 +6,114 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`@sigx/server-renderer`: `SSRPlugin.server.claims` and SSR writers for Velt
+  builds (#770).** In a Velt build a component whose factory carries an SSR
+  writer (`ssrWriter`, exported under the `"velt"` condition of
+  `@sigx/server-renderer/server`) writes its HTML directly instead of going
+  through setup and vnodes. A plugin with component hooks can declare the
+  components it acts on (`claims`); the others then keep their writer.
+  Without `claims` the hooks run for every component, as before. Node builds
+  don't load the module and never read `claims`.
+- **`@sigx/ssr-islands`, `@sigx/resume`: a `"velt"` export condition (#771).**
+  A Velt build gets each pack's server half without its client half, which it
+  can't compile. Every other build resolves the same entry as before.
+- **`@sigx/runtime-core`, `@sigx/server-renderer`: SSR precompile exports of
+  the JSX runtime (#764).** A compiler of a server build can write static
+  markup as HTML strings instead of one `jsx()` call per element:
+  `jsxTemplate`, `jsxTemplateString`, `jsxEscape`, `jsxEscapeString`,
+  `jsxAttr`, `jsxSoleChild`, and the constants `jsxTextSeparator`,
+  `jsxSoleEmpty`, `jsxVoidElements` and `jsxRuntimeAttributes`, on
+  `sigx/jsx-runtime` and `@sigx/runtime-core/jsx-runtime`. The server renderer
+  writes the resulting `Template` vnode with the same bytes as the `jsx()`
+  tree. A `react-jsx` build (TypeScript, Vite, the browser) never calls them,
+  and client bundles tree-shake them away.
+- **`@sigx/server-renderer`: Velt builds escape HTML with Velt's native
+  escaper (#766)**, selected by a `velt` condition in the `imports` of
+  `@sigx/runtime-core`, which holds the escaper. Node, Vite and the published
+  dist are unchanged. Details in `packages/server-renderer/CHANGELOG.md`.
+- **`@sigx/runtime-core` / `sigx`: the `SlotContent<TFill>` type is exported
+  (#776)**, so a library's emitted declarations can name it. It is the type of
+  `children` on a component that declares a `default` slot. Unexported, it was
+  written out inline in a library's `.d.ts` wherever TypeScript expands a
+  factory (`compound()` does), and cut off with `any`. TypeScript 7.1 cuts it
+  off after one level, so users of a library built with it got no error for
+  `[Symbol()]` as children, nor for a render-prop fill of the wrong shape next
+  to an element. Type only: nothing changes at runtime or in what source
+  accepts. Declarations built against this version refer to the new export, so
+  a library that rebuilds against it needs this version as its minimum peer.
+
+### Fixed
+
+- **`@sigx/runtime-core`: renders that write each other's dependencies no
+  longer hang a production build (#775).** The flush is synchronous and its
+  runaway guards existed only in dev, so two components whose renders each
+  write state the other reads (or renders that keep creating new ones) blocked
+  the page forever. Production now refuses the enqueue once one render has
+  been queued more than 128 times in a flush, or more than 100,000 renders
+  were queued while it ran. The loop ends, everything else in the queue still
+  renders, and one `console.error` per flush reports it; the looping
+  components show their last render. Dev still throws `Unbounded render
+  flush`, at lower limits.
+- **`@sigx/runtime-core`: subscribing outside a component no longer warns
+  (#780).** `Topic.subscribe`, `onTopicCreated`, `subscribeTopics` and a
+  `transient` factory logged `onUnmounted called outside of component setup` in
+  development. They now register the cleanup only inside a component's setup,
+  as before, and stay silent elsewhere.
+- **`@sigx/reactivity` / `@sigx/runtime-core`: a write to state an ancestor's
+  render read, made while that render is still running, now re-renders the
+  ancestor instead of being dropped (#739).** A component's first render mounts
+  its subtree inline, so a descendant's `setup()` or `onMounted` writing a
+  signal the ancestor read (a theme provider, a cold deep link routing from
+  `onMounted`, signalxjs/lynx#1193) changed the state but left the old value
+  painted. A scheduler (render) effect notified during its own run now owes one
+  re-run, queued after the run unwinds and drained before `render()` or the
+  write returns. It still never re-enters mid-run (#18). A render that writes
+  its own dependency used to stop silently after one pass: in dev it now trips
+  the runaway guard (`Unbounded render flush`), and in production it stops
+  after 128 owed re-runs in a row, with a `console.error`, instead of looping. Plain effects (no
+  `scheduler`) keep dropping re-entrant notifications. Observable changes: an
+  ancestor renders one extra time in these cases, and workarounds that
+  re-render on mount "if the state moved on during the mount" are no longer
+  needed.
+- **`@sigx/runtime-dom`: restoring focus after a patch no longer suppresses
+  the `focus`/`focusin`/`blur`/`focusout` events (#739).** The suppression
+  hid only the restore half of a steal whose blur had already fired, so a
+  focus-tracking handler was left believing a focused element was blurred —
+  previously masked because its write was dropped mid-render. Handlers now see
+  the element regain focus; code relying on `onFocus` NOT firing on that
+  restore will see it fire once.
+
+## [1.0.2] — 2026-12-18
+
+### Fixed
+
+- **`@sigx/server-renderer`: hydration removes server-rendered nodes no client
+  vnode claims (#733).** When the client's first render disagreed with the
+  server's HTML inside an element, the mismatch recoveries inserted the
+  client's node and left the server's in place, untracked, so the first patch
+  drew the client's version next to it (a code block hydrated from
+  highlighted SSR spans showed every line twice). Unclaimed server nodes are
+  now removed, except where a prop (`innerHTML`, `textContent`) wrote the
+  element's content; `__DEV__` warns when they include real content. A page
+  observes this only where SSR and client already disagreed, including nodes a
+  script or browser extension injected into a sigx-rendered element before
+  hydration. Details in `packages/server-renderer/CHANGELOG.md`.
+- **`@sigx/server`: a client disconnecting mid-stream no longer logs a handler
+  error (#728).** A cancelled `serverStream` body used to surface
+  `ERR_INVALID_STATE: Controller is already closed` as `[sigx server] "<name>"
+  threw` (and through `onError`). A cancel is now the normal end of the
+  stream: the late value is dropped, nothing is reported, and the generator is
+  still returned so its `finally` blocks run.
+- **`@sigx/runtime-core`: types state what the code already does (#757, #758).**
+  `useData`'s implementation signature accepts the server-function tuple its
+  overload promises (`resolveKeyResult`'s parameter widens to match), and the
+  `Defer` and directive markers are declared on `ComponentFactory`
+  (`__defer?`) and `DirectiveDefinition` (`[__DIRECTIVE__]?`). Types only, all
+  additive, and the emitted JavaScript is byte-identical; found compiling the
+  server renderer with Velt (velt-lang/velt#379).
+
 ## [1.0.1] — 2026-09-18
 
 ### Fixed
@@ -2139,7 +2247,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/signalxjs/core/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/signalxjs/core/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/signalxjs/core/compare/v0.15.6...v1.0.0
 [0.15.6]: https://github.com/signalxjs/core/compare/v0.15.5...v0.15.6

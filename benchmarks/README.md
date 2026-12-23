@@ -26,7 +26,7 @@ pnpm build          # at the repo root
 ```sh
 pnpm bench:ssr            # verify equivalence, then run string-render benches (mitata)
 pnpm bench:ssr:stream     # streaming TTFB harness (large-table, p50/p75/p99)
-pnpm bench:micro          # micro suites (server fns, codec, gate, packs, slots, reactivity)
+pnpm bench:micro          # micro suites (server fns, codec, gate, packs, slots, reactivity, render queue)
 pnpm bench:ssr:quick      # sigx-only quick suite + regression check (informational)
 pnpm bench:ssr:baseline   # full run that writes/merges results/baseline.json
 
@@ -69,7 +69,7 @@ histograms and entity-decoded text content must match across all frameworks
 
 ## Request-path benches (`bench:micro`)
 
-`pnpm bench:micro` runs `src/run-micro.ts` over seven suites in `src/micro/`.
+`pnpm bench:micro` runs `src/run-micro.ts` over eight suites in `src/micro/`.
 Payloads come from `src/fixtures/payloads.ts`, derived from the same seeded
 data as the scenarios.
 
@@ -82,6 +82,7 @@ data as the scenarios.
 | `packs`    | a scenario rendered plain vs `islandsPlugin()` vs `resumePlugin()` — time **and** payload bytes                   |
 | `slots`    | `createSlots(children).default(...)` — the slot read every component with children makes, against a `slice` floor |
 | `reactivity` | signal/computed/effect propagation, and the `watch(deep)` traversal, against a plain-write and a plain-walk floor |
+| `renderqueue` | the client render queue: a parent re-rendering 1,000 children (what an app pays), and queueing 5,000 empty jobs during a flush (the queue alone, where a few ns per job show) |
 
 ### The reactivity suite is batch-sized (#636)
 
@@ -301,8 +302,9 @@ so they now gate nothing until it is re-recorded:
 ```
 
 It is a note, never a failure — failing a run for making something faster would
-be hostile, and `bench-nightly` is where it most needs to be seen, since that is
-the job comparing against the committed baseline every night. It is skipped when
+be hostile. (Since #761 nothing enforces timings against the committed baseline,
+so a stale timing row misleads only a human reading the table; stale BYTE rows
+still matter.) It is skipped when
 `--baseline-file` is passed: the A/B compares two refs, where "before" is a
 measurement rather than an anchor and outrunning it is the point.
 
@@ -314,18 +316,23 @@ measurement rather than an anchor and outrunning it is the point.
 `pnpm bench:ssr:baseline` produces (string + stream + micro + quick sections
 + meta).
 
-**The committed baseline belongs to the bench VM.** It is recorded on the
-dedicated self-hosted runner (`AMD EPYC 9V74`, Node 24), which is also the
-machine `bench-nightly.yml` enforces on. That pairing is the whole point: the
-fingerprint check below means a baseline recorded anywhere else silently
-disables timing enforcement while still printing a full delta table — which is
-exactly how it came to be disabled for months.
+**The committed baseline gates bytes and row membership, not timings (#761).**
+Timings were enforced against it while it was recorded on a dedicated
+self-hosted VM (`AMD EPYC 9V74`, Node 24) that also ran the nightly gate. That VM
+is retired, and on GitHub-hosted runners a stored timing baseline cannot be
+trusted: the hardware changes between runs, and hosted runners often report the
+very CPU model above, so the fingerprint check below would *pass* and enforce
+dedicated-VM numbers on a shared vCPU. Timing drift is therefore gated by
+`bench-nightly.yml` as an interleaved A/B of `main` against the latest stable
+release tag, measured on one runner in one job (the `bench-ab` machinery, with
+`--enforce`). What the baseline still gates needs no fixed machine: payload
+**bytes** (deterministic) and **row membership** (`--require-baseline-rows`
+in CI's `bench-smoke`).
 
-So **do not commit a locally-recorded baseline.** Re-baseline with the
-**Bench re-baseline** workflow (`workflow_dispatch` → `bench-baseline.yml`),
-which records on the VM and opens a PR against your branch. Running
-`pnpm bench:ssr:baseline` locally is still useful for your own before/after
-comparisons; just don't commit the result.
+Re-baseline with the **Bench re-baseline** workflow (`workflow_dispatch` →
+`bench-baseline.yml`, `-f ref=<your-branch>`), which records on a hosted runner
+and opens a PR against your branch. Read its bytes diff; its timing rows are a
+reference for humans.
 
 Re-baseline when: sigx SSR or request-path internals change intentionally, a
 competitor dependency is bumped, or the benchmark scenarios/payloads
@@ -343,10 +350,12 @@ it is not. Before re-baselining, confirm the machine is quiet — run the suite
 twice and check that the rows your change does not touch land within a few
 percent of the existing baseline. If they don't, don't record; the `bench-ab`
 job compares base against head on one runner and needs no baseline at all.
-(`bench-baseline.yml` automates the quiet check: it refuses to record if the
-VM's 1-minute load average is above 0.8.)
+(`bench-baseline.yml` waits for the runner's 1-minute load average to settle
+below 0.8 after the build before recording.)
 
-**What the VM does and does not fix.** Three back-to-back quick runs on it:
+**What a dedicated machine did and did not fix** (measured on the retired bench
+VM; kept because the timer-resolution finding holds on any box). Three
+back-to-back quick runs on it:
 
 | Row | spread |
 |---|---|
@@ -367,6 +376,5 @@ TTFB 35 %. That is **timer resolution, not machine noise** — no box fixes it.
 Those rows need a bigger unit of work, and until they get one they belong in
 `INFORMATIONAL_TIMINGS`, where they already are.
 
-`DEFAULT_THRESHOLD_PCT` stays at 25 for now. The measured floor suggests ~10 is
-defensible, but that number should come from a few weeks of real runs on the
-box rather than from one afternoon's measurements.
+`DEFAULT_THRESHOLD_PCT` stays at 25. The VM's measured floor suggested ~10 was
+defensible there; on shared hosted runners it is not.

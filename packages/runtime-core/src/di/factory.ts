@@ -1,5 +1,5 @@
 import type { Lifetime, guid } from "../models/index.js";
-import { onUnmounted } from "../component.js";
+import { getCurrentInstance, onUnmounted } from "../component.js";
 import { lookupProvidedEntry, NOT_PROVIDED, useAppContext, type InjectableFunction } from "./injectable.js";
 import { factoryInvalidReturnError } from "../errors.js";
 
@@ -156,9 +156,7 @@ export function defineFactory<InferReturnSetup>(
             // Caller-owned: auto-dispose with the calling component when
             // resolved during setup; outside a component this is a no-op
             // and the caller disposes manually.
-            try {
-                onUnmounted(() => dispose());
-            } catch { /* not in a disposal-capable context */ }
+            if (getCurrentInstance()) onUnmounted(() => dispose());
         }
         return instance;
     };

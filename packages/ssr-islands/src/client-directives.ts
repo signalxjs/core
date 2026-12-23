@@ -9,7 +9,7 @@
  */
 
 import type { HydrationStrategy } from './types';
-import type { IslandsManifestV2 } from './plugin';
+import type { IslandsManifestV2 } from './server/plugin-server';
 
 /**
  * The islands half of `virtual:sigx-manifests` / `virtual:sigx-app` (#562).

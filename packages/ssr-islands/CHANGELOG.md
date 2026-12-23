@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The plugin declares its `claims` (#770):** call sites with a `client:*`
+  directive. Velt builds keep their SSR writers for every other component.
+- **A `"velt"` export condition (#771).** In a Velt build `islandsPlugin()` is the
+  server half alone, without the client half Velt can't compile. Other builds
+  resolve the same entry as before.
+
 ## [1.0.0] - 2026-09-18
 
 ### Changed

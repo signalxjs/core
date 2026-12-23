@@ -1,6 +1,6 @@
 {
     "name": "@sigx/vercel",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Vercel deployment adapter for SigX (Build Output API v3)",
     "type": "module",
     "main": "./dist/index.js",
@@ -46,9 +46,9 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.5.1",
+        "@types/node": "^26.6.5",
         "typescript": "^7.0.2",
-        "vite": "^8.3.0"
+        "vite": "^8.3.4"
     },
     "publishConfig": {
         "access": "public"

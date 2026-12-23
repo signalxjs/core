@@ -105,7 +105,7 @@ export function useData<T, const K extends KeyValue>(
     opts?: AsyncOptions
 ): AsyncState<T>;
 export function useData<T>(
-    keyArg: string | (() => KeyValue | Falsy) | ServerFnDataRef<[], unknown>,
+    keyArg: string | (() => KeyValue | Falsy | readonly unknown[]) | ServerFnDataRef<[], unknown>,
     fetcherOrOptions?: Fetcher<T, any> | AsyncOptions,
     optionsArg?: AsyncOptions
 ): AsyncState<T> {
@@ -155,12 +155,12 @@ export function useData<T>(
     // resolved ONCE (no reactivity server-side) and the fetcher pre-bound
     // with its argument, so the seam's shape stays (key, fetcher, options).
     if ((instance as any)._useAsync) {
-        const raw = shape === 'getter' ? (keyArg as () => KeyValue | Falsy)() : (keyArg as string);
+        const raw = shape === 'getter' ? (keyArg as () => KeyValue | Falsy | readonly unknown[])() : (keyArg as string);
         const canon = resolveKeyResult(raw, warns);
         if (canon === null) return INERT_IDLE_CELL as AsyncState<T>;
         return (instance as any)._useAsync(
             canon,
-            (ctx: AsyncFetcherContext) => fetcher(raw as KeyValue, ctx),
+            (ctx: AsyncFetcherContext) => fetcher(raw, ctx),
             options ?? {}
         ) as AsyncState<T>;
     }
@@ -187,8 +187,8 @@ export function useData<T>(
         handle.setKey(resolveKeyResult(keyArg as KeyValue, warns), keyArg);
         instance.onUnmounted(() => handle.dispose());
     } else {
-        const getter = keyArg as () => KeyValue | Falsy;
-        let raw: KeyValue | Falsy;
+        const getter = keyArg as () => KeyValue | Falsy | readonly unknown[];
+        let raw: KeyValue | Falsy | readonly unknown[];
         // The watch source returns the CANONICAL string, so equal-content
         // fresh tuples share one identity; the raw value rides a closure to
         // stay available as the fetcher's argument. The callback body runs
