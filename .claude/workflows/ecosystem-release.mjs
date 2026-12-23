@@ -301,7 +301,7 @@ Steps:
 2. Otherwise create the worktree: \`pnpm wt new <issue>-align-core-${coreMinor} --from main\`.
    NEVER work on main. \`pnpm wt new\` branches from the CURRENT HEAD, so \`--from main\`
    is load-bearing.
-3. \`pnpm sync:core ${coreMinor}\`, then \`pnpm install --no-frozen-lockfile --prefer-online\`
+3. \`pnpm sync:core ${coreMinor}\`, then \`pnpm install --no-frozen-lockfile\`
    (the npm registry serves stale dist-tags for minutes after a publish; a CI job that
    resolved the old version is fixed with \`gh run rerun <id> --failed\`, not a code change).
    If \`sync:core\` or \`verify:catalog\` is genuinely absent AFTER a confirmed-fresh
