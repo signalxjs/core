@@ -354,13 +354,6 @@ function mark(dep: Dep, bit: number): void {
  */
 const MAX_OWED_RERUNS = 128;
 
-/**
- * True while a scheduler is called for a re-run the effect owes itself. The
- * render queue doesn't count those: MAX_OWED_RERUNS already bounds them. Not
- * an argument to the scheduler, which may be any function (`queue.push`).
- */
-export let schedulingRerun = false;
-
 function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): EffectRunner {
     let stopped = false;
     // Re-entrancy guard. If a running effect synchronously triggers a
@@ -429,9 +422,6 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): E
     } as Subscriber;
 
     const runJob = (): void => {
-        // A scheduler that runs the job at once is still being called: what
-        // this run triggers is not the effect's own re-run.
-        schedulingRerun = false;
         if (stopped) return;
         if (running) {
             // Late-invoked scheduled job overlapping a manual run: drop.
@@ -509,12 +499,7 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): E
             return;
         }
         owedChain = chain;
-        schedulingRerun = true;
-        try {
-            scheduler!(runJob);
-        } finally {
-            schedulingRerun = false;
-        }
+        scheduler!(runJob);
         startBatch();
         endBatch();
     };

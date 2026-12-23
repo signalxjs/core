@@ -261,8 +261,9 @@ describe('production runaway flush bounds (issue #775)', () => {
     });
 
     it('does not cut off one update that re-renders more components than the fresh-job bound', () => {
-        // The parent's job queues its children DURING the flush.
-        const N = 120000;
+        // The parent's job queues its children DURING the flush. Over twice the
+        // bound: old jobs must not count past the first 100,000 either.
+        const N = 220000;
         let ran = 0;
         const children = Array.from({ length: N }, () => job(() => { ran++; }));
         const parent = job(() => { for (const c of children) queueJob(c); });
@@ -271,6 +272,24 @@ describe('production runaway flush bounds (issue #775)', () => {
         flushJobs();
         expect(ran).toBe(N);
         expect(error).not.toHaveBeenCalled();
+    });
+
+    it('counts only the new jobs of a flush that also re-runs many old ones', () => {
+        const FRESH = 100000;
+        const old = Array.from({ length: 60000 }, () => job(() => {}));
+        let fresh = 0;
+        const next = (): SchedulerJob => job(() => {
+            if (++fresh < FRESH + 50000) queueJob(next());
+        });
+        const parent = job(() => {
+            for (const o of old) queueJob(o);
+            queueJob(next());
+        });
+        parent.id = -1;
+        queueJob(parent);
+        flushJobs();
+        expect(fresh).toBe(FRESH);
+        expect(error).toHaveBeenCalledTimes(1);
     });
 
     it('does not cut off a long cascade whose renders each run a few times', () => {

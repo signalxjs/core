@@ -14,7 +14,7 @@
  * the DOM is updated, exactly as before this queue existed.
  */
 
-import { setFlushHandler, schedulingRerun } from '@sigx/reactivity/internals';
+import { setFlushHandler } from '@sigx/reactivity/internals';
 
 export interface SchedulerJob {
     (): void;
@@ -63,9 +63,10 @@ let registered = false;
  * are per-flush and reset between turns, so such loops never trip them.
  *
  * A render that re-queues ITSELF (it writes state it reads) is not counted
- * per job: reactivity bounds that chain (MAX_OWED_RERUNS) and reports it, in
- * dev and in production. Nor does it count towards dev's flush total, unless
- * the job is new: new components that each owe a re-run can go on forever.
+ * per job (`uncountOwnRerun`): reactivity bounds that chain (MAX_OWED_RERUNS)
+ * and reports it, in dev and in production. Nor does it count towards dev's
+ * flush total. The first re-run a component owes itself, from its mount, does
+ * count: new components that each owe one can go on forever.
  *
  * Dev throws, so the loop gets fixed. Production must not hang either, but
  * throwing would abandon the unrelated jobs still in the queue. It refuses
@@ -88,11 +89,26 @@ const MAX_FRESH_ENQUEUES_PROD = 100000;
 let flushId = 0;
 // Jobs from this id on were created during the current flush.
 let freshFrom = 0;
-// How often such jobs were queued during it.
+// Jobs queued during it, and how many of those were such new jobs. The second
+// is counted only once the first is past the limit (see isRunaway).
+let flushEnqueues = 0;
 let freshEnqueues = 0;
-// Dev: re-runs that older jobs owed themselves during it (bounded by reactivity).
+// Dev: re-runs that render jobs owed themselves during it (bounded by reactivity).
 let ownReruns = 0;
 let reported = false;
+
+/**
+ * Production: which limit did an enqueue pass? The check before this call
+ * counts every job, so that an ordinary enqueue costs no more than a counter.
+ * Here, past 100,000 jobs, only the new ones matter: the queue still holds
+ * every job of the flush, so those queued so far can be counted now.
+ */
+function isRunaway(job: SchedulerJob): boolean {
+    if (job.requeues! > MAX_JOB_REQUEUES_PROD) return true;
+    if (job.id < freshFrom) return false;
+    freshEnqueues ||= queue.filter((queued) => queued.id >= freshFrom).length;
+    return ++freshEnqueues > MAX_FRESH_ENQUEUES_PROD;
+}
 
 /**
  * Enqueue a render job, keeping the queue sorted by id. Duplicate
@@ -114,10 +130,10 @@ export function queueJob(job: SchedulerJob): void {
     if (job.queued) return;
     if (isFlushing) {
         // Runaway guards (see the guard docs above).
-        const n = job.requeues = (job.flush === flushId ? job.requeues! : 0) + (schedulingRerun ? 0 : 1);
+        const n = job.requeues = job.flush === flushId ? job.requeues! + 1 : 1;
         job.flush = flushId;
         if (!__DEV__) {
-            if (n > MAX_JOB_REQUEUES_PROD || (job.id >= freshFrom && ++freshEnqueues > MAX_FRESH_ENQUEUES_PROD)) {
+            if ((n > MAX_JOB_REQUEUES_PROD || ++flushEnqueues > MAX_FRESH_ENQUEUES_PROD) && isRunaway(job)) {
                 if (!reported) {
                     reported = true;
                     console.error('[sigx] Render loop stopped: a render keeps writing state a render reads');
@@ -132,7 +148,6 @@ export function queueJob(job: SchedulerJob): void {
             );
         }
     }
-    if (__DEV__ && isFlushing && schedulingRerun && job.id < freshFrom) ownReruns++;
     job.queued = true;
     let lo = isFlushing ? flushIndex + 1 : 0;
     let hi = queue.length;
@@ -148,6 +163,16 @@ export function queueJob(job: SchedulerJob): void {
 }
 
 /**
+ * For a render job that is queued again when it returns: only its own run can
+ * have queued it, so take that back from the count (see the guard docs above).
+ * The job calls this itself, so an ordinary enqueue has nothing to check.
+ */
+export function uncountOwnRerun(job: SchedulerJob): void {
+    job.requeues!--;
+    if (__DEV__) ownReruns++;
+}
+
+/**
  * Drain the queue. Re-entrant calls return immediately — jobs queued
  * while flushing are handled by the already-running loop. A throwing
  * job propagates to the write site (matching pre-queue semantics); the
@@ -158,7 +183,7 @@ export function flushJobs(): void {
     isFlushing = true;
     flushId++;
     freshFrom = nextId;
-    freshEnqueues = 0;
+    flushEnqueues = freshEnqueues = 0;
     if (__DEV__) ownReruns = 0;
     reported = false;
     try {

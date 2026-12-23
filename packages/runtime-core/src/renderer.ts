@@ -13,7 +13,7 @@ import { provideAppContext } from './di/injectable.js';
 import { isModel } from './model.js';
 import { asyncSetupClientError } from './errors.js';
 import { applyErrorScope } from './error-scope.js';
-import { queueJob, nextJobId, type SchedulerJob } from './scheduler.js';
+import { queueJob, uncountOwnRerun, nextJobId, type SchedulerJob } from './scheduler.js';
 import {
     AppContext,
     ComponentInstance,
@@ -1162,7 +1162,10 @@ export function createRenderer<HostNode = any, HostElement = any>(
             // children (mount-order id). The first render stays inline.
             let scheduledRun: (() => void) | undefined;
             const renderJob: SchedulerJob = Object.assign(
-                () => { if (scheduledRun) scheduledRun(); },
+                () => {
+                    if (scheduledRun) scheduledRun();
+                    if (renderJob.queued) uncountOwnRerun(renderJob);
+                },
                 { id: nextJobId() }
             );
 
