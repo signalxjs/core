@@ -153,9 +153,12 @@ cd <repo>/branches/<N>-align-core-X.Y
 #    devDependencies "catalog:" twin. Siblings are left alone.
 pnpm sync:core X.Y
 
-# 3. Install + prove it. --prefer-online: npm serves stale metadata for minutes
-#    after a publish, and the previous tier just published.
-pnpm install --no-frozen-lockfile --prefer-online
+# 3. Install + prove it. pnpm asks the registry again by itself (it has no
+#    --prefer-online), but npm can serve stale metadata for minutes after a
+#    publish: if the version isn't found, wait and repeat.
+pnpm install --no-frozen-lockfile
+pnpm why -r @sigx/reactivity   # ONE version. The lockfile can keep an older core
+                         # for a transitive peer; core then throws "Two copies"
 pnpm verify:catalog      # no inline core deps; every catalog core entry is ^X.Y.0;
                          # every publishable package peers on core at ^X.0.0,
                          # or at a floor it raised itself (§1)

@@ -123,7 +123,9 @@ export function createFetchHandler<TPlatform = unknown>(
             const url = parsed.pathname + parsed.search;
             // Internal-only cast: the FetchHandler tuple makes `platform`
             // required whenever TPlatform doesn't admit undefined.
-            const p = rest[0] as TPlatform;
+            // The caller may pass none, and on Velt an index past the end is an
+            // error, not undefined.
+            const p = (rest.length > 0 ? rest[0] : undefined) as TPlatform;
             try {
                 const [template, input] = await Promise.all([
                     typeof options.template === 'function'

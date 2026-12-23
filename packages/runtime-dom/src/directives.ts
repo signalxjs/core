@@ -110,7 +110,7 @@ export function patchDirective(el: Element, name: string, prevValue: any, nextVa
         isDirective(nextValue[0])
     ) {
         def = nextValue[0];
-        value = nextValue[1];
+        value = nextValue.length > 1 ? nextValue[1] : undefined;
     } else {
         // Not an explicit directive — try to resolve by name:
         // 1. Built-in directives (always available, e.g., 'show')

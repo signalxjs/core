@@ -161,7 +161,10 @@ export default [
     // builds' SSR writers (the hook test after the component id, the hook's
     // handed-back boundary and setup context, and whether a transform kept
     // the context's props and slots); sat at 13.92 KB.
-    limit: '13.95 KB',
+    // 13.95 → 14 KB with #796: length checks before two reads that can be past the
+    // end (the fetch handler's platform, a directive without a value); sat at
+    // 13.96 KB.
+    limit: '14 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*', 'node:stream'],
   },
   {

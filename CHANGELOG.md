@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`@sigx/server-renderer`, `@sigx/server`, `@sigx/runtime-dom`: no reads past
+  the end of an argument list (#796).** A fetch handler called without a
+  platform, a server function called without input and a directive given as
+  `[directive]` read an element that isn't there. JavaScript gives `undefined`,
+  so nothing changes on Node or in browsers; a Velt build stopped there.
 - **`@sigx/runtime-core`: a `computed` child that is `null` or `false` renders in
   a Velt build (#798).** It read past the end of an empty list, which JavaScript
   allows and Velt doesn't. Nothing changes on Node or in browsers.
