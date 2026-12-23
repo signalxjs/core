@@ -11,6 +11,7 @@ import { packsSuite } from './packs.ts';
 import { slotsSuite } from './slots.ts';
 import { reactivitySuite } from './reactivity.ts';
 import { renderQueueSuite } from './renderqueue.ts';
+import { normalizeSuite } from './normalize.ts';
 import { childrenSuite } from './children.ts';
 
 export const SUITES: MicroSuite[] = [
@@ -22,6 +23,7 @@ export const SUITES: MicroSuite[] = [
     slotsSuite,
     reactivitySuite,
     renderQueueSuite,
+    normalizeSuite,
     childrenSuite
 ];
 

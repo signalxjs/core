@@ -7,7 +7,7 @@
  * measuring something subtly different.
  */
 
-export type SuiteName = 'codec' | 'serverfn' | 'keymatch' | 'refresh' | 'packs' | 'slots' | 'reactivity' | 'renderqueue' | 'children';
+export type SuiteName = 'codec' | 'serverfn' | 'keymatch' | 'refresh' | 'packs' | 'slots' | 'reactivity' | 'renderqueue' | 'normalize' | 'children';
 
 export interface MicroBench {
     suite: SuiteName;
