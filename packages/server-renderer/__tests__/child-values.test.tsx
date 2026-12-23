@@ -13,7 +13,7 @@ const plain = (type: unknown = 'b'): any =>
     JSON.parse(JSON.stringify({ type, props: { title: 't' }, key: null, children: [{ type: 'i', props: {} }], dom: null }));
 
 const Outlet = component<Define.Slot<'default'> & Define.Slot<'side'>>(({ slots }) => () => <section>{slots.default?.()}{slots.side?.()}</section>);
-const Returns = component<Define.Prop<'value', any>>(({ props }) => () => props.value);
+const Returns = component<Define.Prop<'content', unknown>>(({ props }) => () => props.content as any);
 
 /** Every place a value can be put, by name. */
 const places: Record<string, (value: any) => any> = {
@@ -28,8 +28,8 @@ const places: Record<string, (value: any) => any> = {
     'a slot, among others': (v) => <Outlet><u>z</u>{v}</Outlet>,
     'a slot by name': (v) => <Outlet slots={{ side: () => v }} />,
     'a render prop': (v) => <Outlet>{() => v}</Outlet>,
-    "a component's result": (v) => <div><Returns value={v} /><u>z</u></div>,
-    "an item of a component's result": (v) => <div><Returns value={['a', v, <u>z</u>]} /></div>,
+    "a component's result": (v) => <div><Returns content={v} /><u>z</u></div>,
+    "an item of a component's result": (v) => <div><Returns content={['a', v, <u>z</u>]} /></div>,
 };
 
 const markup = (html: string): string => html.replace(/<!--.*?-->/g, '');
