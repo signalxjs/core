@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-23
+
 ### Added
 
 - **`@sigx/server-renderer`: `SSRPlugin.server.claims` and SSR writers for Velt
@@ -55,7 +57,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   were queued while it ran. The loop ends, everything else in the queue still
   renders, and one `console.error` per flush reports it; the looping
   components show their last render. Dev still throws `Unbounded render
-  flush`, at lower limits.
+  flush`, at lower limits. Observable change: a single production update that
+  re-renders more than 100,000 components stops there too, and the rest keep
+  their last render; dev already refused an update of that size.
 - **`@sigx/runtime-core`: subscribing outside a component no longer warns
   (#780).** `Topic.subscribe`, `onTopicCreated`, `subscribeTopics` and a
   `transient` factory logged `onUnmounted called outside of component setup` in
@@ -84,6 +88,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   previously masked because its write was dropped mid-render. Handlers now see
   the element regain focus; code relying on `onFocus` NOT firing on that
   restore will see it fire once.
+
+- **`@sigx/resume`: a refresh of several boundaries builds the marker index
+  once, not once per swap (#479).** Details in `packages/resume/CHANGELOG.md`.
+
+### Changed
+
+- **`@sigx/server-renderer`: streaming a large table on Node costs up to about
+  2% more than in 1.0.2 in the first streams of a process.** Rendering to a
+  string shows no such cost. The renderer's new branches (#764, #770) came
+  with it; the cause within them is not known. Measurements are on #764 and
+  #772.
+- **`@sigx/server-renderer`: a component whose children name no slot no longer
+  allocates a named-slot dictionary (#765).** Same slots, same order.
+- **`@sigx/runtime-core`, `@sigx/server-renderer`: a render function returned
+  by `setup()` is never taken for a promise (#768).** Only a render function
+  that carries its own `then` method is affected; it could not render before.
 
 ## [1.0.2] — 2026-12-18
 
@@ -2247,7 +2267,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/signalxjs/core/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/signalxjs/core/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/signalxjs/core/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/signalxjs/core/compare/v0.15.6...v1.0.0

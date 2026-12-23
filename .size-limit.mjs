@@ -97,7 +97,10 @@ export default [
     // namespace-re-exports everything, so it counts them; a client bundle
     // does not carry them (packages/sigx/__tests__/client-bundle.test.ts).
     // Sat at 15.13 KB.
-    limit: '15.15 KB',
+    // 15.15 → 15.25 KB with 1.1.0: no code. The version stamp alone moves the
+    // brotli size by up to ~75 B (measured with six version strings), so the
+    // limit needs that much air to survive a release; 1.1.0 sat at 15.18 KB.
+    limit: '15.25 KB',
     // Not redundant: the fixture's imports are relative, but the dist files
     // themselves import @sigx/reactivity as bare specifiers.
     ignore: ['@sigx/*'],
