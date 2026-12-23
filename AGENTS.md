@@ -205,7 +205,8 @@ pnpm bench:ssr:quick:ci # the same, plus --require-baseline-rows: FAILS when a q
 pnpm bench:micro       # micro benches (after pnpm build): the server-fn endpoint, the
                        # @sigx/serialize boundary codec, the §6.3 boundary-refresh gate,
                        # createBoundaryRefresh, the islands/resume SSR pack overhead, and
-                       # @sigx/reactivity's propagation + watch(deep) traversal (#636).
+                       # @sigx/reactivity's propagation + watch(deep) traversal (#636), and the
+                       # client render queue (#775).
                        # sigx-only — nothing to compare against, so each bench reports a RATIO to a
                        # floor (raw JSON, a bare fetch handler, a plain render, a plain object write,
                        # a plain deep walk). Every bench has a
