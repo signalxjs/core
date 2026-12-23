@@ -179,6 +179,9 @@ pnpm verify:pack # verify npm pack output is sane — packs ALL 14 publishable p
                  # (jsxImportSource @sigx/runtime-core, skipLibCheck false): the only place the
                  # published .d.ts are proven — vite never typechecks, and a dangling import in
                  # dist/index.d.ts shipped for months unnoticed (#529)
+                 # A small component library is then built on the tarballs and used through its
+                 # emitted .d.ts: a recursive type the package entry does not export gets expanded
+                 # there and cut off with `any`, which no source-aliased test can see (#776)
 pnpm test:edge   # WinterCG smoke: stream a document from the prod dist with node: imports forbidden (after pnpm build)
 pnpm smoke:hydration   # did the prod build actually HYDRATE, or silently re-render client-side? (after pnpm build)
                        # Builds examples/spa-ssr + examples/ssr-islands, serves them, and drives Chromium:
@@ -227,56 +230,48 @@ pnpm bench:ssr         # full comparative SSR bench: equivalence check, then sig
                        # informational). The benchmarks workspace has its OWN stricter tsconfig
                        # (`erasableSyntaxOnly` — these files run under node's strip-only type stripping) that the
                        # root `pnpm typecheck` does not cover; `pnpm --filter @sigx/benchmarks typecheck` does.
-                       # THE BASELINE BELONGS TO THE BENCH VM, NOT TO YOUR MACHINE (#604).
-                       # `benchmarks/results/baseline.json` is recorded on the dedicated self-hosted
-                       # runner, because check-regression skips every TIMING row when the baseline's
-                       # CPU model or Node major differs from the running machine — so a baseline
-                       # recorded anywhere else disarms the gate silently while still printing a
-                       # table. Consequences:
-                       #   - Re-baseline with the **Bench re-baseline** workflow
-                       #     (`workflow_dispatch`, bench-baseline.yml). It records on the VM and
-                       #     opens a PR. "Add a quick bench => re-baseline in the SAME PR" now
-                       #     means: merge the PR it opens into your branch.
-                       #     Do NOT commit a locally-recorded baseline.
-                       #     DISPATCH IT FROM `main`, PASSING YOUR BRANCH AS THE `ref` INPUT:
-                       #       gh workflow run bench-baseline.yml --ref main -f ref=<your-branch>
-                       #     Running the workflow FILE from a feature branch fails in `wake` with
-                       #     AADSTS700213 ("No matching federated identity record found for
-                       #     presented assertion subject repo:signalxjs/core:ref:refs/heads/<branch>"):
-                       #     the Azure federated identity credential matches refs/heads/main and the
-                       #     pull_request subject, not arbitrary branches. `--ref main` picks the
-                       #     workflow file (and thus the OIDC subject) while the `ref` INPUT is what
-                       #     gets checked out, recorded, and used as the base of the PR it opens —
-                       #     so the baseline still comes from your branch. Same applies to any other
-                       #     workflow_dispatch that needs the VM.
-                       #   - `pnpm --filter @sigx/benchmarks bench:quick:enforce` still works
-                       #     locally, but on your machine it gates payload BYTES only and warns
-                       #     that timings were skipped. That is expected, not a bug.
+                       # NO BENCH VM ANY MORE (#761). Every bench job runs on GitHub-hosted `ubuntu-latest`;
+                       # the dedicated Azure VM (#604) is gone. A hosted runner's hardware differs from run to
+                       # run, so NOTHING enforces timings against a committed baseline: check-regression skips
+                       # TIMING rows on a CPU/Node fingerprint mismatch, and a fingerprint MATCH on a hosted
+                       # runner would be worse (they often report the same `AMD EPYC 9V74` the baseline was
+                       # recorded on). Timing judgements are A/Bs: two refs, one runner, one job.
+                       # `benchmarks/results/baseline.json` still matters for what needs no fixed machine:
+                       # row membership (--require-baseline-rows) and payload BYTES. Consequences:
+                       #   - Re-baseline with the **Bench re-baseline** workflow (bench-baseline.yml). It
+                       #     records on a hosted runner and opens a PR against your branch:
+                       #       gh workflow run bench-baseline.yml -f ref=<your-branch>
+                       #     "Add a quick bench => re-baseline in the SAME PR" means: merge the PR it opens
+                       #     into your branch. Read its BYTES diff; its timing rows are informational.
+                       #   - `pnpm --filter @sigx/benchmarks bench:quick:enforce` still works locally, but
+                       #     on your machine it gates payload BYTES only and warns that timings were
+                       #     skipped. That is expected, not a bug.
                        # Three signals, three places — keep them straight:
                        #   - `bench-smoke` (ci.yml, hosted, merge queue): correctness only. Adapter
-                       #     rot, byte counts, --require-baseline-rows. Machine-independent, so it
-                       #     stays on a hosted runner and the queue never waits on the VM.
-                       #   - `bench-ab` (bench.yml, VM): two refs measured INTERLEAVED across
+                       #     rot, byte counts, --require-baseline-rows. Machine-independent.
+                       #   - `bench-ab` (bench.yml, hosted): two refs measured INTERLEAVED across
                        #     rounds (even rounds base-first, odd head-first), commented as a
                        #     verdict. Needs no baseline and survives a change of hardware.
                        #     On a PR it never fails — read the table and decide.
                        #     A row reads `improved`/`regressed` only when every round agrees in
                        #     sign AND the median delta clears both 3% and the row's own spread;
-                       #     a side that swings >10% run-to-run reads `noisy` and claims nothing.
+                       #     a side that swings >10% run-to-run reads `noisy` and claims nothing
+                       #     (expect more `noisy` rows on a shared runner than the VM produced).
                        #     Measuring base-then-head ONCE cannot do this: the head is always
                        #     second, so drift lands on its account (#637, a PR touching no
                        #     package source, read +3.7/+5.9/+6.6% on three rows).
                        #     DISPATCH IT WITH A `base` INPUT TO A/B ANY TWO REFS:
-                       #       gh workflow run bench.yml --ref main -f base=main -f head=<branch> \
+                       #       gh workflow run bench.yml -f base=main -f head=<branch> \
                        #         -f rounds=7 -f enforce=true
-                       #     That is how a perf change is judged before it is proposed, and the
-                       #     only place --enforce exists. (--ref main: see the OIDC note above.)
+                       #     That is how a perf change is judged before it is proposed.
                        #     A dispatch with NO `base` runs `bench-quick` instead.
-                       #   - `bench-nightly` (bench-nightly.yml, VM): `bench:quick:enforce` against
-                       #     the committed baseline. This is the only thing that catches DRIFT —
-                       #     bench-ab compares a PR to its own base, so ten PRs at +2% each pass
-                       #     individually while the absolute number rots 22%. Nightly, so it can
-                       #     never wedge the merge queue.
+                       #   - `bench-nightly` (bench-nightly.yml, hosted): the same interleaved A/B,
+                       #     `main` against the latest stable release tag, with --enforce. This is
+                       #     the only thing that catches DRIFT — bench-ab compares a PR to its own
+                       #     base, so ten PRs at +2% each pass individually while the absolute
+                       #     number rots 22%. The anchor moves with each release (dispatch with
+                       #     `-f anchor=<ref>` to measure against an older point). Nightly, so it
+                       #     can never wedge the merge queue.
                        # Every bench script runs node --conditions production: sigx picks its dev/prod dist at
                        # module resolution, so a bare `node` measures the dev build (see benchmarks/README.md).
 pnpm dev:sigx    # watch-build the sigx package

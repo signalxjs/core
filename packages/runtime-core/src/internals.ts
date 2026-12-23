@@ -42,6 +42,9 @@ export { normalizeSubTree } from './utils/normalize.js';
 // Style-string parsing, shared with the SSR serializer so the two cannot
 // drift on the parens/comment edge cases.
 export { parseStringStyle } from './utils/style.js';
+// HTML text and attribute serialization, shared by the server renderer and
+// the JSX runtime's SSR precompile exports.
+export { escapeHtml, camelToKebab, stringifyStyle, renderAttr } from './utils/html.js';
 
 // Platform bridge
 export { setPlatformModelProcessor, getPlatformModelProcessor, registerModelProcessor, getModelProcessors } from './platform.js';

@@ -17,6 +17,11 @@
  * before writing anything. The component then renders through sigx's walk
  * with the id it already has.
  *
+ * A writer that throws fails like a component whose render throws: what it
+ * wrote is taken back, the error goes to the enclosing `errorScope` or is
+ * replaced by the error HTML, and its siblings render. The ids its children
+ * took are not given out again.
+ *
  * Plugins that hook into components (`resolveBoundary`,
  * `transformComponentContext`, `afterRenderComponent`):
  * - A plugin that declares `claims` and claims the component: the component
@@ -39,6 +44,7 @@ import {
     createComponentState,
     renderNodeSync,
     setComponentWriterHook,
+    writerErrorFallback,
     type ComponentRenderState,
     type RenderBufState,
     type WriterHandback
@@ -84,7 +90,8 @@ export function removeSsrWriter(component: any): void {
 
 /**
  * Render `element` through sigx's walk into the writer's buffer: a child the
- * writer can't write itself. Synchronous: throws if the subtree suspends.
+ * writer can't write itself. Synchronous: throws if the subtree suspends, which
+ * fails the writer's component.
  */
 export function renderFallback(element: JSXElement, w: SsrWriter): void {
     renderNodeSync(element, w.ctx, w.parentCtx, w.appContext, w.buf, w.state);
@@ -115,9 +122,72 @@ export function writeChild<P>(
     }
     const id = w.ctx.nextId();
     w.ctx.pushComponent(id);
-    write(props, w);
+    const m = new WriterMarks(w);
+    try {
+        write(props, w);
+    } catch (e) {
+        failWriter(e, m, w, type, id);
+    }
     w.write('<!--$c:' + id + '-->');
     w.ctx.popComponent();
+}
+
+/** Where the request stood before a writer ran. */
+class WriterMarks {
+    buf: number;
+    len: number;
+    lastWasText: boolean;
+    pendingAsync: number;
+    pendingStreams: number;
+    headConfigs: number;
+    boundaries: number;
+
+    constructor(w: SsrWriter) {
+        this.buf = w.buf.length;
+        this.len = w.state.len;
+        this.lastWasText = w.state.lastWasText;
+        this.pendingAsync = w.ctx._pendingAsync.length;
+        this.pendingStreams = w.ctx._pendingStreams.length;
+        this.headConfigs = w.ctx._headConfigs.length;
+        this.boundaries = w.ctx._boundaries.size;
+    }
+}
+
+/**
+ * Component `id`'s writer threw `e`: take back what it produced and write the
+ * error HTML in its place, or throw to the enclosing `errorScope`. The caller
+ * goes on as after a render (hooks, marker, id stack).
+ */
+function failWriter(e: unknown, m: WriterMarks, w: SsrWriter, type: any, id: number): void {
+    const ctx = w.ctx;
+    w.buf.length = m.buf;
+    w.state.len = m.len;
+    w.state.lastWasText = m.lastWasText;
+    ctx._pendingAsync.length = m.pendingAsync;
+    ctx._pendingStreams.length = m.pendingStreams;
+    ctx._headConfigs.length = m.headConfigs;
+    if (ctx._boundaries.size > m.boundaries) {
+        // A Map keeps insertion order: the entries past the mark are the writer's.
+        const doomed = Array.from(ctx._boundaries.keys()).slice(m.boundaries);
+        for (const key of doomed) ctx._boundaries.delete(key);
+    }
+    // Descendants that threw didn't pop their ids.
+    while (ctx._componentStack.length > 0 && ctx._componentStack[ctx._componentStack.length - 1] !== id) {
+        ctx.popComponent();
+    }
+    const html = writerErrorFallback(e, ctx, w.parentCtx, (type as any).__name || 'Anonymous', id);
+    if (html) w.write(html);
+}
+
+/** Run `writer`: false when it declined, true when it wrote the component or its error HTML. */
+function runWriter(writer: ComponentWriter, props: Record<string, any>, w: SsrWriter, type: any, id: number): boolean {
+    const m = new WriterMarks(w);
+    try {
+        return writer(props, w);
+    } catch (e) {
+        failWriter(e, m, w, type, id);
+        return true;
+    }
 }
 
 /** What a request's plugins ask of components with writers. */
@@ -135,12 +205,11 @@ class WriterPlan {
 }
 
 const NO_HOOKS = new WriterPlan();
-let planCtx: SSRContext | null = null;
-let plan: WriterPlan = NO_HOOKS;
 
-/** The plan of `ctx`'s request (cached for the last request asked about). */
+/** The plan of `ctx`'s request, kept on the context. */
 function planFor(ctx: SSRContext): WriterPlan {
-    if (planCtx === ctx) return plan;
+    const known = ctx._writerPlan as WriterPlan | undefined;
+    if (known !== undefined) return known;
     const p = new WriterPlan();
     for (const plugin of ctx._plugins ?? []) {
         const s = plugin.server;
@@ -153,8 +222,8 @@ function planFor(ctx: SSRContext): WriterPlan {
             if (s.transformComponentContext) p.transforms = true;
         }
     }
-    planCtx = ctx;
-    plan = p.hooked ? p : NO_HOOKS;
+    const plan = p.hooked ? p : NO_HOOKS;
+    ctx._writerPlan = plan;
     return plan;
 }
 
@@ -199,13 +268,13 @@ function writeComponent(
     const p = planFor(ctx);
     const w = new SsrWriter(ctx, parentCtx, appContext, buf, state);
     if (!p.hooked) {
-        if (!writer(props, w)) return false;
+        if (!runWriter(writer, props, w, vnode.type, id)) return false;
         w.write('<!--$c:' + id + '-->');
         return true;
     }
     if (p.declared.length > 0 && claimed(p, vnode)) return false;
     if (p.undeclared.length === 0) {
-        if (!writer(props, w)) return false;
+        if (!runWriter(writer, props, w, vnode.type, id)) return false;
         w.write('<!--$c:' + id + '-->');
         return true;
     }
@@ -220,7 +289,7 @@ function writeComponent(
         built = createComponentState(vnode, ctx, parentCtx, appContext, id, p.undeclared);
         if (!built.ownPropsKept) return { boundary: undefined, state: built };
     }
-    if (!writer(props, w)) return { boundary: undefined, state: built };
+    if (!runWriter(writer, props, w, vnode.type, id)) return { boundary: undefined, state: built };
     for (const plugin of p.undeclared) {
         const appended = plugin.server!.afterRenderComponent?.(id, vnode, '', ctx);
         if (appended) w.write(appended);

@@ -1,5 +1,5 @@
 /**
- * Dev-mode runaway-flush guards (issue #111).
+ * Runaway-flush guards (issue #111; production: #775).
  *
  * A render that writes reactive state a render depends on (directly, or
  * via a store action called during render) re-queues work forever; the
@@ -111,5 +111,107 @@ describe('dev-mode runaway flush guards (issue #111)', () => {
             // One signal write used to wedge the main thread forever.
             expect(() => { go.value = true; }).toThrow(/Unbounded render flush/);
         });
+    });
+});
+
+/**
+ * Production bounds the same two shapes without throwing (#775): the loop
+ * stops, everything else in the queue still renders, one console.error.
+ * Every loop here has a safety cap, so a missing bound fails an assertion
+ * instead of hanging the runner.
+ */
+describe('production runaway flush bounds (issue #775)', () => {
+    let error: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        vi.stubEnv('NODE_ENV', 'production');
+        error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+    });
+
+    const job = (fn: () => void): SchedulerJob => Object.assign(fn, { id: nextJobId() });
+
+    it('stops two renders writing each other\'s deps, and renders the rest of the queue', () => {
+        const container = document.createElement('div');
+        const go = signal(0);
+        const a = signal(0);
+        const b = signal(0);
+        const CAP = 5000;
+        let renders = 0;
+        let n = 0;
+        const A = component(() => () => {
+            if (go.value && a.value >= 0 && ++renders < CAP) b.value = ++n;
+            return jsx('i', {});
+        });
+        const B = component(() => () => {
+            if (go.value && b.value >= 0 && ++renders < CAP) a.value = ++n;
+            return jsx('i', {});
+        });
+        // Mounted last, so it sits behind the loop in the queue.
+        const Bystander = component(() => () => jsx('b', { children: String(go.value) }));
+        render(jsx('div', { children: [jsx(A, {}), jsx(B, {}), jsx(Bystander, {})] }), container);
+
+        go.value = 1;
+        expect(renders).toBeLessThan(400);
+        expect(container.querySelector('b')!.textContent).toBe('1');
+        expect(error).toHaveBeenCalledTimes(1);
+
+        // Not wedged: the next write renders everything again, bounded again.
+        const before = renders;
+        go.value = 2;
+        expect(renders).toBeGreaterThan(before);
+        expect(renders - before).toBeLessThan(400);
+        expect(container.querySelector('b')!.textContent).toBe('2');
+        expect(error).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops a flush that keeps queueing fresh jobs', () => {
+        const CAP = 150000;
+        let ran = 0;
+        const fresh = (): SchedulerJob => job(() => {
+            if (++ran < CAP) queueJob(fresh());
+        });
+        queueJob(fresh());
+        flushJobs();
+        expect(ran).toBeLessThan(CAP);
+        expect(error).toHaveBeenCalledTimes(1);
+
+        let after = false;
+        queueJob(job(() => { after = true; }));
+        flushJobs();
+        expect(after).toBe(true);
+    });
+
+    it('does not cut off one write that queues more jobs than the fresh-job bound', () => {
+        const N = 120000;
+        let ran = 0;
+        for (let i = 0; i < N; i++) queueJob(job(() => { ran++; }));
+        flushJobs();
+        expect(ran).toBe(N);
+        expect(error).not.toHaveBeenCalled();
+    });
+
+    it('does not cut off a long cascade whose renders each run a few times', () => {
+        const container = document.createElement('div');
+        const LENGTH = 2000;
+        const ROUNDS = 5;
+        const cells = Array.from({ length: LENGTH }, () => signal(0));
+        // Each render writes the next one's dep; the last starts another round.
+        const Link = component<{ i: number }>(({ props }) => () => {
+            const v = cells[props.i].value;
+            if (props.i + 1 < LENGTH) cells[props.i + 1].value = v;
+            else if (v > 0 && v < ROUNDS) cells[0].value = v + 1;
+            return jsx('i', { children: String(v) });
+        });
+        render(jsx('div', { children: cells.map((_, i) => jsx(Link, { i })) }), container);
+
+        cells[0].value = 1;
+        expect(cells.every((c) => c.value === ROUNDS)).toBe(true);
+        expect(container.textContent).toBe(String(ROUNDS).repeat(LENGTH));
+        expect(error).not.toHaveBeenCalled();
     });
 });

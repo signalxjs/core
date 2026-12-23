@@ -22,6 +22,10 @@ export interface SchedulerJob {
     id: number;
     /** Dedup flag: true while sitting in the queue. */
     queued?: boolean;
+    /** The flush `requeues` belongs to (see the runaway guards). */
+    flush?: number;
+    /** How often this job was queued during that flush. */
+    requeues?: number;
 }
 
 let nextId = 0;
@@ -37,7 +41,7 @@ let isFlushing = false;
 let registered = false;
 
 /**
- * Dev-only runaway-flush guards (#111).
+ * Runaway-flush guards (#111, #775).
  *
  * The flush is synchronous, so a render that (directly or via a store
  * action called during render) writes reactive state a render depends on
@@ -58,13 +62,26 @@ let registered = false;
  * kicks an async store action that writes after an await). Both counters
  * are per-flush and reset between turns, so such loops never trip them.
  *
- * Limits are far above anything a legitimate update produces; checks are
- * compiled out of production builds.
+ * Dev throws, so the loop gets fixed. Production must not hang either, but
+ * throwing would abandon the unrelated jobs still in the queue. It refuses
+ * the enqueue instead: the loop runs dry, everything already queued still
+ * renders, and one console.error per flush reports it. A refused job is not
+ * wedged; the next write queues it again.
+ *
+ * Limits are far above anything a legitimate update produces. Production's
+ * are looser than dev's, so it never cuts off a flush that dev lets through:
+ * the per-job one equals reactivity's bound on a render that notifies itself
+ * (MAX_OWED_RERUNS), and the flush one counts only jobs queued DURING the
+ * flush, so one write may re-render any number of components.
  */
 const MAX_JOB_REQUEUES = 100;
 const MAX_FLUSH_JOBS = 10000;
-// Per-flush re-queue counts (dev only); cleared when the flush ends.
-const requeueCounts = new Map<SchedulerJob, number>();
+const MAX_JOB_REQUEUES_PROD = 128;
+const MAX_FLUSH_ENQUEUES_PROD = 100000;
+let flushId = 0;
+// Jobs queued during the current flush.
+let flushEnqueues = 0;
+let reported = false;
 
 /**
  * Enqueue a render job, keeping the queue sorted by id. Duplicate
@@ -84,11 +101,19 @@ export function queueJob(job: SchedulerJob): void {
         setFlushHandler(flushJobs);
     }
     if (job.queued) return;
-    if (__DEV__ && isFlushing) {
-        // Runaway guard, ping-pong shape (see the guard docs above).
-        const n = (requeueCounts.get(job) ?? 0) + 1;
-        requeueCounts.set(job, n);
-        if (n > MAX_JOB_REQUEUES) {
+    if (isFlushing) {
+        // Runaway guards (see the guard docs above).
+        const n = job.requeues = job.flush === flushId ? job.requeues! + 1 : 1;
+        job.flush = flushId;
+        if (!__DEV__) {
+            if (n > MAX_JOB_REQUEUES_PROD || ++flushEnqueues > MAX_FLUSH_ENQUEUES_PROD) {
+                if (!reported) {
+                    reported = true;
+                    console.error('[sigx] Render loop stopped: a render keeps writing state a render reads');
+                }
+                return;
+            }
+        } else if (n > MAX_JOB_REQUEUES) {
             throw new Error(
                 `Unbounded render flush: render job ${job.id} was re-queued more than ` +
                 `${MAX_JOB_REQUEUES} times in a single flush — a render is writing reactive ` +
@@ -119,6 +144,9 @@ export function queueJob(job: SchedulerJob): void {
 export function flushJobs(): void {
     if (isFlushing) return;
     isFlushing = true;
+    flushId++;
+    flushEnqueues = 0;
+    reported = false;
     try {
         for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
             if (__DEV__ && flushIndex >= MAX_FLUSH_JOBS) {
@@ -142,6 +170,5 @@ export function flushJobs(): void {
         queue.length = 0;
         flushIndex = -1;
         isFlushing = false;
-        if (__DEV__) requeueCounts.clear();
     }
 }

@@ -14,7 +14,7 @@ export default defineConfig({
         // Defines the __DEV__ global sources rely on (see the file's comment
         // for why it's a runtime getter, not a `define`).
         setupFiles: ['./vitest.setup.ts'],
-        include: ['packages/**/__tests__/**/*.test.{ts,tsx}'],
+        include: ['packages/**/__tests__/**/*.test.{ts,tsx}', 'benchmarks/__tests__/**/*.test.{ts,tsx}'],
         globals: true,
         benchmark: {
             include: ['packages/**/__tests__/**/*.bench.{ts,tsx}']
@@ -23,7 +23,7 @@ export default defineConfig({
             provider: 'v8',
             reporter: ['text', 'json', 'html'],
             include: ['packages/*/src/**/*.ts'],
-            exclude: ['**/*.d.ts', '**/index.ts']
+            exclude: ['**/*.d.ts', '**/index.ts', '**/*.velt.ts']
         }
     },
     resolve: {
@@ -38,6 +38,8 @@ export default defineConfig({
             '@sigx/serialize/stringify': resolve(__dirname, 'packages/serialize/src/stringify.ts'),
             '@sigx/serialize': resolve(__dirname, 'packages/serialize/src/index.ts'),
             '@sigx/runtime-core/internals': resolve(__dirname, 'packages/runtime-core/src/internals.ts'),
+            '@sigx/runtime-core/jsx-runtime': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
+            '@sigx/runtime-core/jsx-dev-runtime': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
             '@sigx/runtime-core': resolve(__dirname, 'packages/runtime-core/src/index.ts'),
             '@sigx/runtime-dom/internals': resolve(__dirname, 'packages/runtime-dom/src/internals.ts'),
             '@sigx/runtime-dom/platform': resolve(__dirname, 'packages/runtime-dom/src/platform.ts'),

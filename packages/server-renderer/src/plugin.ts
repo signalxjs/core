@@ -13,13 +13,6 @@ import type { SSRContext } from './server/context';
 import type { ResolvedBoundary } from './boundary';
 
 /**
- * SSR Plugin interface for extending server rendering and client hydration.
- *
- * The core renderer is strategy-agnostic. Hydration strategies (selective
- * hydration, resumability, streaming Defer boundaries, progressive enhancement, etc.)
- * are implemented as plugins that hook into the lifecycle below.
- */
-/**
  * The components a plugin's component hooks act on (`SSRPlugin.server.claims`):
  * a component is claimed when either test says so.
  */
@@ -30,6 +23,13 @@ export interface SSRComponentClaims {
     callSite?(props: Record<string, any>): boolean;
 }
 
+/**
+ * SSR Plugin interface for extending server rendering and client hydration.
+ *
+ * The core renderer is strategy-agnostic. Hydration strategies (selective
+ * hydration, resumability, streaming Defer boundaries, progressive enhancement, etc.)
+ * are implemented as plugins that hook into the lifecycle below.
+ */
 export interface SSRPlugin {
     /** Unique plugin name */
     name: string;
