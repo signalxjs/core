@@ -19,7 +19,8 @@
  * `npm view` and compared to the local version; any mismatch fails the run
  * (#363). A step that shows green while `npm view` disagrees is how a
  * partial 1.0.0 would slip out unnoticed — and a broken publish cannot be
- * unpublished after 72 h.
+ * unpublished after 72 h. npm needs minutes to show a new version, so the check
+ * waits up to ten for the whole wave (registry-check.js).
  *
  * Options:
  *   --dry-run     Show what would be published without actually publishing
@@ -45,6 +46,7 @@ import { homedir } from 'os';
 // verify-pack.js so what ships and what gets pack-verified can never drift
 // again (#363).
 import { PACKAGES, rootDir, assertPackagesComplete } from './packages.js';
+import { waitForVersions } from './registry-check.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -187,42 +189,23 @@ function publishedVersion(name, distTag) {
     }
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /**
  * Post-wave verification: the registry must agree with the local version for
  * EVERY package in the list — published or skipped-as-already-published alike.
- * A freshly published version takes a while to show up in `npm view`: the
- * registry's read replicas lag the write, and on the v1.0.0 and v1.0.1 tag
- * runs that lag exceeded the old 5 × 5 s budget for a handful of packages
- * (#723) — the wave was complete, the dist-tag had moved, and the job still
- * failed, skipping the GitHub release and the consumer fan-out. So each
- * package now gets up to two minutes (12 × 10 s), with the elapsed time
- * logged; a genuinely missing package still fails, just two minutes later.
  * Returns the list of mismatches (empty = the wave is verified).
  */
-async function verifyPublishedVersions(distTag, { attempts = 12, delayMs = 10_000 } = {}) {
-    const mismatches = [];
-    for (const packagePath of PACKAGES) {
-        const pkg = getPackageInfo(packagePath);
-        if (!pkg) continue;
-        let seen = null;
-        const started = Date.now();
-        let attempt = 1;
-        for (; attempt <= attempts; attempt++) {
-            seen = publishedVersion(pkg.name, distTag);
-            if (seen === pkg.version) break;
-            if (attempt < attempts) await sleep(delayMs);
+function verifyPublishedVersions(distTag) {
+    const seconds = (ms) => `${Math.round(ms / 1000)}s`;
+    return waitForVersions(
+        PACKAGES.map(getPackageInfo).filter(Boolean),
+        (name) => publishedVersion(name, distTag),
+        {
+            onVisible: (pkg, elapsed, round) => console.log(
+                `   ✅ ${pkg.name}@${distTag} = ${pkg.actual}${round > 1 ? `  (visible after ${seconds(elapsed)})` : ''}`),
+            onWaiting: (missing, elapsed) => console.log(
+                `   ⏳ ${seconds(elapsed)}: waiting for ${missing.map((pkg) => pkg.name).join(', ')}`)
         }
-        const elapsed = Math.round((Date.now() - started) / 1000);
-        if (seen === pkg.version) {
-            console.log(`   ✅ ${pkg.name}@${distTag} = ${seen}${attempt > 1 ? `  (visible after ${elapsed}s, ${attempt} reads)` : ''}`);
-        } else {
-            console.error(`   ❌ ${pkg.name}@${distTag} = ${seen ?? '(not found)'}  — local is ${pkg.version} (gave up after ${elapsed}s, ${attempts} reads)`);
-            mismatches.push({ name: pkg.name, expected: pkg.version, actual: seen });
-        }
-    }
-    return mismatches;
+    );
 }
 
 function isAlreadyPublished(name, version) {
