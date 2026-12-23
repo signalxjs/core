@@ -60,9 +60,9 @@ export function normalizeSubTree(result: JSXElement | JSXElement[] | null | unde
             props: {},
             key: null,
             // Normalize items like a JSX child array: raw strings/numbers
-            // become Text VNodes (a later patch re-parents every child, and
-            // a raw string cannot carry `.parent`), falsy items become
-            // Comment placeholders so positional diffing keeps its indices.
+            // become Text VNodes (the patch path reads and writes fields that
+            // a raw string cannot carry), falsy items become Comment
+            // placeholders so positional diffing keeps its indices.
             children: normalizeChildren(result as JSXChildren),
             dom: null,
             [VNODE]: true

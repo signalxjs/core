@@ -48,13 +48,6 @@ interface InternalContainer {
 }
 
 /**
- * Host node with back-reference to VNode
- */
-interface InternalHostNode {
-    __vnode?: VNode;
-}
-
-/**
  * Component factory function with setup and optional name
  */
 interface ComponentFactory {
@@ -326,7 +319,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
         if (vnode.type === Text) {
             const node = hostCreateText(String(vnode.text));
             vnode.dom = node;
-            (node as unknown as InternalHostNode).__vnode = vnode;
             hostInsert(node, container, before);
             return;
         }
@@ -380,7 +372,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
 
         const element = hostCreateElement(tag, ns);
         vnode.dom = element;
-        (element as unknown as InternalHostNode).__vnode = vnode;
 
         // Props
         if (vnode.props) {
@@ -407,9 +398,7 @@ export function createRenderer<HostNode = any, HostElement = any>(
         if (vnode.children) {
             const children = vnode.children;
             for (let i = 0; i < children.length; i++) {
-                const child = children[i];
-                child.parent = vnode;
-                mount(child, element, null, childNS);
+                mount(children[i], element, null, childNS);
             }
         }
 
@@ -792,14 +781,9 @@ export function createRenderer<HostNode = any, HostElement = any>(
             const oldChild = oldChildren[0];
             const newChild = newChildren[0];
             if (oldChild != null && newChild != null && isSameVNode(oldChild, newChild)) {
-                newChild.parent = newVNode;
                 patch(oldChild, newChild, container, parentNS);
                 return;
             }
-        }
-
-        for (let i = 0; i < newChildren.length; i++) {
-            newChildren[i].parent = newVNode;
         }
 
         reconcileChildrenArray(container, oldChildren, newChildren, parentNS, fallbackAnchor);
@@ -1006,7 +990,6 @@ export function createRenderer<HostNode = any, HostElement = any>(
         // Use an anchor comment to track the component's position
         const anchor = hostCreateComment('');
         vnode.dom = anchor; // The anchor serves as the component's "DOM" marker
-        (anchor as unknown as InternalHostNode).__vnode = vnode;
         hostInsert(anchor, container, before);
 
         let exposed: any = null;

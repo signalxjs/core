@@ -22,6 +22,10 @@ export type VNode = {
     text?: string | number;
     /** A `Template`'s markup: `strings[i]`, then `children[i]`, then the last string. */
     strings?: string[];
+    /**
+     * @deprecated Never set. It pointed to the vnode this one was rendered in,
+     * which kept removed siblings in memory (#774). Nothing replaces it.
+     */
     parent?: VNode | null;
     cleanup?: () => void;
 };
