@@ -14,7 +14,7 @@
  * the DOM is updated, exactly as before this queue existed.
  */
 
-import { setFlushHandler } from '@sigx/reactivity/internals';
+import { setFlushHandler, schedulingRerun } from '@sigx/reactivity/internals';
 
 export interface SchedulerJob {
     (): void;
@@ -62,6 +62,10 @@ let registered = false;
  * kicks an async store action that writes after an await). Both counters
  * are per-flush and reset between turns, so such loops never trip them.
  *
+ * A render that re-queues ITSELF (it writes state it reads) is not counted
+ * per job: reactivity bounds that chain (MAX_OWED_RERUNS) and reports it, in
+ * dev and in production.
+ *
  * Dev throws, so the loop gets fixed. Production must not hang either, but
  * throwing would abandon the unrelated jobs still in the queue. It refuses
  * the enqueue instead: the loop runs dry, everything already queued still
@@ -69,18 +73,22 @@ let registered = false;
  * wedged; the next write queues it again.
  *
  * Limits are far above anything a legitimate update produces. Production's
- * are looser than dev's, so it never cuts off a flush that dev lets through:
- * the per-job one equals reactivity's bound on a render that notifies itself
- * (MAX_OWED_RERUNS), and the flush one counts only jobs queued DURING the
- * flush, so one write may re-render any number of components.
+ * are looser than dev's, so it never cuts off a flush that dev lets through.
+ * Its flush limit counts only jobs CREATED during the flush: components that
+ * existed before are bounded by the per-job limit, however many one update
+ * re-renders, so only new ones can keep a loop going. A loop that adds
+ * components reaches it after about 1.3 s and 340 MB in Chromium; at 1M it
+ * would take 22 s and 3.4 GB.
  */
 const MAX_JOB_REQUEUES = 100;
 const MAX_FLUSH_JOBS = 10000;
 const MAX_JOB_REQUEUES_PROD = 128;
-const MAX_FLUSH_ENQUEUES_PROD = 100000;
+const MAX_FRESH_ENQUEUES_PROD = 100000;
 let flushId = 0;
-// Jobs queued during the current flush.
-let flushEnqueues = 0;
+// Jobs from this id on were created during the current flush.
+let freshFrom = 0;
+// How often such jobs were queued during it.
+let freshEnqueues = 0;
 let reported = false;
 
 /**
@@ -103,10 +111,10 @@ export function queueJob(job: SchedulerJob): void {
     if (job.queued) return;
     if (isFlushing) {
         // Runaway guards (see the guard docs above).
-        const n = job.requeues = job.flush === flushId ? job.requeues! + 1 : 1;
+        const n = job.requeues = (job.flush === flushId ? job.requeues! : 0) + (schedulingRerun ? 0 : 1);
         job.flush = flushId;
         if (!__DEV__) {
-            if (n > MAX_JOB_REQUEUES_PROD || ++flushEnqueues > MAX_FLUSH_ENQUEUES_PROD) {
+            if (n > MAX_JOB_REQUEUES_PROD || (job.id >= freshFrom && ++freshEnqueues > MAX_FRESH_ENQUEUES_PROD)) {
                 if (!reported) {
                     reported = true;
                     console.error('[sigx] Render loop stopped: a render keeps writing state a render reads');
@@ -145,7 +153,8 @@ export function flushJobs(): void {
     if (isFlushing) return;
     isFlushing = true;
     flushId++;
-    flushEnqueues = 0;
+    freshFrom = nextId;
+    freshEnqueues = 0;
     reported = false;
     try {
         for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {

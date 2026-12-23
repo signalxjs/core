@@ -195,6 +195,19 @@ describe('production runaway flush bounds (issue #775)', () => {
         expect(error).not.toHaveBeenCalled();
     });
 
+    it('does not cut off one update that re-renders more components than the fresh-job bound', () => {
+        // The parent's job queues its children DURING the flush.
+        const N = 120000;
+        let ran = 0;
+        const children = Array.from({ length: N }, () => job(() => { ran++; }));
+        const parent = job(() => { for (const c of children) queueJob(c); });
+        parent.id = -1;
+        queueJob(parent);
+        flushJobs();
+        expect(ran).toBe(N);
+        expect(error).not.toHaveBeenCalled();
+    });
+
     it('does not cut off a long cascade whose renders each run a few times', () => {
         const container = document.createElement('div');
         const LENGTH = 2000;

@@ -6,7 +6,7 @@
  *
  * @internal
  */
-export { track, trigger, cleanup, setFlushHandler, collectSetupScope, takeSetupDisposers } from './effect';
+export { track, trigger, cleanup, setFlushHandler, schedulingRerun, collectSetupScope, takeSetupDisposers } from './effect';
 export { getSignalId } from './signal';
 
 // Duplicate-copy guard (rfc-1.0 §3.4). `@sigx/runtime-core` stamps its own

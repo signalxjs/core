@@ -17,7 +17,11 @@ export default [
   {
     name: 'sigx (full framework)',
     path: 'packages/sigx/dist/sigx.prod.js',
-    limit: '20 KB',
+    // 20 → 20.1 KB with #775/#739's follow-up: the render loop bounds count
+    // only what can loop (a flag from reactivity, the first job id of a flush).
+    // Sat at 20.00 KB, and the version stamp alone moves the brotli size by up
+    // to ~75 B, so 20 KB would fail at the next release.
+    limit: '20.1 KB',
     modifyEsbuildConfig: resolveProdDists,
   },
   {

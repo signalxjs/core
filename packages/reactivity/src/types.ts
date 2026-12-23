@@ -19,6 +19,8 @@ export type EffectScheduler = (run: () => void) => void;
 
 export interface EffectOptions {
     scheduler?: EffectScheduler;
+    /** @internal What the report of a stopped re-run loop calls the effect. */
+    label?: string;
 }
 
 export interface EffectRunner<T = void> {

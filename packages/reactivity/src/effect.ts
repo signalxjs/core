@@ -349,13 +349,19 @@ function mark(dep: Dep, bit: number): void {
  * draining those is synchronous, so unlike the dev-only guards this bound
  * must exist in production too: past it the notification is dropped, which
  * is what happened to every re-entrant notification before #739, and
- * reported with console.error. Dev throws instead. The value sits above the render queue's own per-flush limit
- * (runtime-core's MAX_JOB_REQUEUES, 100) so that, for renders, the queue's
- * error naming the job is the one a developer sees.
+ * reported with console.error. Dev does the same and doesn't throw: such an
+ * effect ran once and went on before #739.
  */
 const MAX_OWED_RERUNS = 128;
 
-function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
+/**
+ * True while a scheduler is called for a re-run the effect owes itself. The
+ * render queue doesn't count those: MAX_OWED_RERUNS already bounds them. Not
+ * an argument to the scheduler, which may be any function (`queue.push`).
+ */
+export let schedulingRerun = false;
+
+function runEffect(fn: EffectFn, scheduler?: EffectScheduler, label?: string): EffectRunner {
     let stopped = false;
     // Re-entrancy guard. If a running effect synchronously triggers a
     // signal that lists itself as a subscriber (e.g. an unmount hook
@@ -488,18 +494,22 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
         if (stopped) return;
         if (chain > MAX_OWED_RERUNS) {
             effectFn.flags &= QUEUED;
-            if (__DEV__) {
-                throw new Error(
-                    `Unbounded effect re-run: an effect was notified during its own run more ` +
-                    `than ${MAX_OWED_RERUNS} times in a row — it is writing reactive state it ` +
-                    `depends on (directly or transitively).`
-                );
-            }
-            console.error('[sigx] Render loop stopped: an effect keeps writing state it reads');
+            console.error(
+                __DEV__
+                    ? `[sigx] Render loop stopped: ${label ?? 'an effect'} was notified during its own run ` +
+                      `more than ${MAX_OWED_RERUNS} times in a row — it keeps writing reactive state it ` +
+                      `reads (directly or transitively). It shows its last run.`
+                    : '[sigx] Render loop stopped: an effect keeps writing state it reads'
+            );
             return;
         }
         owedChain = chain;
-        scheduler!(runJob);
+        schedulingRerun = true;
+        try {
+            scheduler!(runJob);
+        } finally {
+            schedulingRerun = false;
+        }
         startBatch();
         endBatch();
     };
@@ -542,7 +552,7 @@ function runEffect(fn: EffectFn, scheduler?: EffectScheduler): EffectRunner {
  * ```
  */
 export function effect(fn: EffectFn, options?: EffectOptions): EffectRunner {
-    const runner = runEffect(fn, options?.scheduler);
+    const runner = runEffect(fn, options?.scheduler, options?.label);
     registerWithActiveScope(runner.stop);
     return runner;
 }
