@@ -641,6 +641,9 @@ function serializeOpenTagProps(vnode: VNode, appContext: AppContext | null): str
     // Serialize props (one rule per attribute, shared with the JSX runtime's
     // precompiled `jsxAttr`)
     for (const key in allProps) {
+        // `renderAttr` writes nothing for `children`. Skipped here because
+        // almost every element has it, and the call per element shows.
+        if (key === 'children') continue;
         props += renderAttr(key, allProps[key]);
     }
 
