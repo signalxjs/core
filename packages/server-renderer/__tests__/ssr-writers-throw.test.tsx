@@ -2,8 +2,8 @@
  * Random trees whose components may throw: with SSR writers and without, the
  * HTML must be the same. Seeds are fixed, so every run renders the same trees.
  * Written for the Velt side of #770; `ssr-writers.test.tsx` has the single
- * cases. Writers here throw before their first child: a throw after one uses
- * up the child's ids (see "the known difference" there).
+ * cases. Half of the settings have writers that throw after their children;
+ * those trees are compared with the ids renumbered.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { component, jsx, Fragment, errorScope } from 'sigx';
@@ -22,6 +22,8 @@ const Scope = component<P>((ctx) => { errorScope({ fallback: (e) => <em>{'F ' + 
 const Bare = component<P>((ctx) => { errorScope({}); return () => <p>{ctx.slots.default?.()}</p>; }, { name: 'Bare' });
 const Self = component<P>((ctx) => { errorScope({ fallback: () => <u>self</u> }); return () => { boom(ctx.props, 'render'); return <a>{ctx.props.t}</a>; }; }, { name: 'Self' });
 const BadFb = component<P>((ctx) => { errorScope({ fallback: () => { throw new Error('fb'); } }); return () => <div>{ctx.slots.default?.()}</div>; }, { name: 'BadFb' });
+// Tail: its writer writes two children and throws after them; the walk throws before any child has an id.
+const Tail = component<P>((ctx) => () => { boom(ctx.props, 'tail'); return <ol><Leaf t={ctx.props.t} /><Leaf t="2" /></ol>; }, { name: 'Tail' });
 function leafW(p: any, w: SsrWriter): void { boom(p, 'setup'); boom(p, 'render'); w.write('<i class="l">' + escapeHtml(p.t) + '</i>'); }
 function attach(kind: number): void {
     ssrWriter(Leaf, (p, w) => { leafW(p, w); return true; });
@@ -41,14 +43,29 @@ function attach(kind: number): void {
         }
         w.write('</ul>'); return true;
     });
+    ssrWriter(Tail, (p, w) => {
+        w.write('<ol>');
+        writeChild(w, Leaf, { t: p.t }, leafW); writeChild(w, Leaf, { t: '2' }, leafW);
+        boom(p, 'tail');
+        w.write('</ol>'); return true;
+    });
 }
-const detach = () => { for (const c of [Leaf, Late, Box, List]) removeSsrWriter(c); };
-function tree(seed: number, bad: number): any {
+const detach = () => { for (const c of [Leaf, Late, Box, List, Tail]) removeSsrWriter(c); };
+// The ids in order of their first use: a writer that throws after `writeChild` has used up its children's ids,
+// so later ids are higher than on the walk (a known difference).
+function renumbered(html: string): string {
+    const ids = new Map<string, number>();
+    const n = (id: string) => { if (!ids.has(id)) ids.set(id, ids.size + 1); return ids.get(id); };
+    return html.replace(/<!--(\$c:|ssr-error:|p)(\d+)-->/g, (_, k, id) => `<!--${k}${n(id)}-->`)
+        .replace(/"(\d+)":\{"hydrate"/g, (_, id) => `"${n(id)}":{"hydrate"`);
+}
+function tree(seed: number, bad: number, tails = false): any {
     let s = seed * 48271 + 7; const R = (n: number) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 9) % n; };
     let id = 0; const t = () => 'n<' + id++ + '&';
     const nd = (d: number): any => {
         const k = d > 3 ? R(4) : R(12), B = (at: string) => (R(100) < bad ? at : undefined);
         const ch = () => Array.from({ length: 1 + R(3) }, () => nd(d + 1));
+        if (tails && R(5) === 0) return <Tail t={t()} bad={B('tail')} />;
         switch (k) {
             case 0: return <Leaf t={t()} bad={B(R(2) ? 'render' : 'setup')} />;
             case 1: return <Late t={t()} bad={B('late')} />;
@@ -73,20 +90,20 @@ describe('trees whose components throw', () => {
     beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
     afterEach(() => { detach(); vi.restoreAllMocks(); });
 
-    for (const bad of [0, 15, 40]) for (const kind of [0, 1]) for (const pl of [0, 1]) {
+    for (const tails of [false, true]) for (const bad of [0, 15, 40]) for (const kind of [0, 1]) for (const pl of [0, 1]) {
         const children = kind ? 'renderFallback' : 'writeChild';
-        it(`${bad}% throw, list items through ${children}, ${pl ? 'hooks around the writers' : 'no plugin'}`, async () => {
+        it(`${bad}% throw, list items through ${children}, ${pl ? 'hooks around the writers' : 'no plugin'}${tails ? ', also after children' : ''}`, async () => {
             const plugins = () => (pl ? [plug()] : []);
             const differ: string[] = [];
             let shown = 0, fallbacks = 0;
             for (let seed = 1; seed <= 100; seed++) {
                 detach();
-                const walk = await run(tree(seed, bad), plugins());
+                const walk = await run(tree(seed, bad, tails), plugins());
                 attach(kind);
-                const fast = await run(tree(seed, bad), plugins());
+                const fast = await run(tree(seed, bad, tails), plugins());
                 if (walk.includes('<!--ssr-error:')) shown++;
                 if (walk.includes('<em>F ')) fallbacks++;
-                if (fast !== walk) differ.push(`seed ${seed}\nwalk ${walk}\nfast ${fast}`);
+                if (tails ? renumbered(fast) !== renumbered(walk) : fast !== walk) differ.push(`seed ${seed}\nwalk ${walk}\nfast ${fast}`);
             }
             expect(`${differ.length} differ ${differ[0] ?? ''}`).toBe('0 differ ');
             // The trees do show errors and scope fallbacks, or this proves nothing.
