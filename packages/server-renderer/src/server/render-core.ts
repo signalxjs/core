@@ -99,12 +99,16 @@ function allChildrenAreLeaves(children: any[]): boolean {
     return true;
 }
 
+type SSRStyle = Record<string, any> | string | null | undefined;
+
 /**
  * Merge style values for SSR (element style + directive SSR style).
  * Either value can be an object, string, or undefined.
  * String styles are parsed into objects before merging.
+ * Only two styles give a new object. One alone comes back as it is, so a string
+ * stays a string; with neither, the directive's value does (undefined or null).
  */
-function mergeSSRStyles(elementStyle: any, directiveStyle: any): Record<string, any> {
+function mergeSSRStyles(elementStyle: SSRStyle, directiveStyle: SSRStyle): SSRStyle {
     if (!elementStyle) return directiveStyle;
     if (!directiveStyle) return elementStyle;
     // Normalize both to objects — parse CSS strings if needed

@@ -84,6 +84,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   previously masked because its write was dropped mid-render. Handlers now see
   the element regain focus; code relying on `onFocus` NOT firing on that
   restore will see it fire once.
+- **`@sigx/server-renderer`: the type of an internal style merge states what it
+  returns (#790).** A string, `undefined` or `null` when an element and its
+  directives have at most one style between them. Types only; the emitted
+  JavaScript is byte-identical.
 
 ## [1.0.2] — 2026-12-18
 
