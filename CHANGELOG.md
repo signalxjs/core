@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`@sigx/server-renderer`: Velt builds escape HTML with Velt's native
+  escaper (#766)**, selected by a `velt` condition in the package's `imports`.
+  Node, Vite and the published dist are unchanged. Details in
+  `packages/server-renderer/CHANGELOG.md`.
+
 ### Fixed
 
 - **`@sigx/reactivity` / `@sigx/runtime-core`: a write to state an ancestor's

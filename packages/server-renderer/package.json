@@ -37,6 +37,12 @@
             "import": "./dist/node.js"
         }
     },
+    "imports": {
+        "#escape-html": {
+            "velt": "./src/server/escape-html.velt.ts",
+            "default": "./src/server/escape-html.ts"
+        }
+    },
     "files": [
         "dist",
         "src"

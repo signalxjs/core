@@ -14,7 +14,7 @@ export default defineConfig({
         // Defines the __DEV__ global sources rely on (see the file's comment
         // for why it's a runtime getter, not a `define`).
         setupFiles: ['./vitest.setup.ts'],
-        include: ['packages/**/__tests__/**/*.test.{ts,tsx}'],
+        include: ['packages/**/__tests__/**/*.test.{ts,tsx}', 'benchmarks/__tests__/**/*.test.{ts,tsx}'],
         globals: true,
         benchmark: {
             include: ['packages/**/__tests__/**/*.bench.{ts,tsx}']
@@ -23,7 +23,7 @@ export default defineConfig({
             provider: 'v8',
             reporter: ['text', 'json', 'html'],
             include: ['packages/*/src/**/*.ts'],
-            exclude: ['**/*.d.ts', '**/index.ts']
+            exclude: ['**/*.d.ts', '**/index.ts', '**/*.velt.ts']
         }
     },
     resolve: {
