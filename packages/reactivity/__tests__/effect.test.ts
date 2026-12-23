@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { signal, effect, batch } from '../src/index';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { signal, computed, effect, batch, untrack } from '../src/index';
 
 describe('effect', () => {
     describe('basic behavior', () => {
@@ -429,6 +429,56 @@ describe('effect', () => {
             stopSelf = true;
             state.v = 1;
             expect(runs).toHaveBeenCalledTimes(2);
+        });
+
+        describe('owed re-runs are bounded (#739)', () => {
+            // Safety cap: a missing bound fails the assertion, not the runner.
+            const CAP = 1000;
+            const selfWriting = () => {
+                const state = signal({ v: 0 });
+                const runs = { count: 0 };
+                const start = () => effect(() => {
+                    runs.count++;
+                    if (state.v < CAP) state.v++;
+                }, { scheduler: (run) => run() });
+                return { state, runs, start };
+            };
+
+            afterEach(() => {
+                vi.unstubAllEnvs();
+            });
+
+            it('production: a self-writing scheduler effect stops, and still reacts later', () => {
+                vi.stubEnv('NODE_ENV', 'production');
+                const { state, runs, start } = selfWriting();
+                start();
+                const first = runs.count;
+                expect(first).toBeGreaterThan(1);
+                expect(first).toBeLessThan(200);
+                state.v = 0;
+                expect(runs.count).toBeGreaterThan(first);
+                expect(runs.count - first).toBeLessThan(200);
+            });
+
+            it('dev: it throws instead', () => {
+                const { start } = selfWriting();
+                expect(start).toThrow(/Unbounded effect re-run/);
+            });
+
+            it('separate waves that each owe a re-run never add up to the bound', () => {
+                const state = signal({ tick: 0, v: 0 });
+                const isNegative = computed(() => state.v < 0);
+                const seen: number[] = [];
+                effect(() => {
+                    seen.push(state.tick);
+                    void isNegative.value;
+                    // Invalidates the computed without changing its value: the
+                    // owed re-run validates and is skipped.
+                    untrack(() => { state.v++; });
+                }, { scheduler: (run) => run() });
+                for (let i = 1; i <= 300; i++) state.tick = i;
+                expect(seen).toHaveLength(301);
+            });
         });
     });
 

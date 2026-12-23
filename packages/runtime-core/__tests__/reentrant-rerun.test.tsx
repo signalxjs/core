@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from '@sigx/runtime-dom';
 import { component, jsx } from '@sigx/runtime-core';
 import { signal } from '@sigx/reactivity';
@@ -16,6 +16,11 @@ describe('re-entrant render notifications (#739)', () => {
     beforeEach(() => {
         container = document.createElement('div');
         document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        container.remove();
     });
 
     const hostClass = () => (container.firstElementChild as HTMLElement).className;
@@ -106,5 +111,28 @@ describe('re-entrant render notifications (#739)', () => {
             return jsx('div', { children: String(s.v) });
         });
         expect(() => render(jsx(Loop, {}), container)).toThrow(/Unbounded render flush/);
+    });
+
+    it('production: a render that writes its own dependency stops instead of hanging', () => {
+        // The queue's runaway guards are dev-only; the bound on owed re-runs
+        // is not.
+        vi.stubEnv('NODE_ENV', 'production');
+        const s = signal({ v: 0 });
+        let renders = 0;
+        const Loop = component(() => () => {
+            // Safety cap: a missing bound fails the test, not the runner.
+            if (++renders < 1000) s.v++;
+            return jsx('div', { children: String(renders) });
+        });
+        render(jsx(Loop, {}), container);
+        expect(renders).toBeLessThan(200);
+        expect(container.textContent).toBe(String(renders));
+
+        // Not wedged: a later write renders again, bounded again.
+        const before = renders;
+        s.v = 0;
+        expect(renders).toBeGreaterThan(before);
+        expect(renders - before).toBeLessThan(200);
+        expect(container.textContent).toBe(String(renders));
     });
 });
