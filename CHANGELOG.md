@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and `trim`, `number` or a custom modifier changes what is stored. For a model
   made with `createModel(tuple, handler)`, only the handler writes; one that
   rejects a value is now obeyed.
+- A component that reached the caller's listener with a wrapper of its own must
+  drop it: `onUpdate:modelValue={v => props['onUpdate:modelValue']?.(v)}` beside
+  `model={props.model}` now calls the listener twice and applies the modifiers
+  twice. `model={props.model}` alone is enough.
 - Only for a model processor: for a handed-on model it gets a stand-in with just
   the bound property, no longer the state object itself.
 
