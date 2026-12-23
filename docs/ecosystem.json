@@ -146,24 +146,6 @@
       "verify": { "unit": "pnpm test", "browser": null }
     },
     {
-      "repo": "pulse",
-      "tier": 2,
-      "publishes": [],
-      "private": true,
-      "consumesCore": [
-        "sigx",
-        "@sigx/reactivity",
-        "@sigx/runtime-core",
-        "@sigx/runtime-dom",
-        "@sigx/server-renderer",
-        "@sigx/cache",
-        "@sigx/vite"
-      ],
-      "consumesSiblings": ["@sigx/router", "@sigx/store"],
-      "catalog": "complete",
-      "verify": { "unit": "pnpm test", "browser": "pnpm smoke (playwright) — the only repo with a real e2e suite" }
-    },
-    {
       "repo": "ai",
       "tier": 2,
       "publishes": [
