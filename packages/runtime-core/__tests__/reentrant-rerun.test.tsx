@@ -20,6 +20,7 @@ describe('re-entrant render notifications (#739)', () => {
 
     afterEach(() => {
         vi.unstubAllEnvs();
+        vi.restoreAllMocks();
         container.remove();
     });
 
@@ -117,6 +118,7 @@ describe('re-entrant render notifications (#739)', () => {
         // The queue's runaway guards are dev-only; the bound on owed re-runs
         // is not.
         vi.stubEnv('NODE_ENV', 'production');
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         const s = signal({ v: 0 });
         let renders = 0;
         const Loop = component(() => () => {
@@ -127,6 +129,7 @@ describe('re-entrant render notifications (#739)', () => {
         render(jsx(Loop, {}), container);
         expect(renders).toBeLessThan(200);
         expect(container.textContent).toBe(String(renders));
+        expect(error).toHaveBeenCalledTimes(1);
 
         // Not wedged: a later write renders again, bounded again.
         const before = renders;
