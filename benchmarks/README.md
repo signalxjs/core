@@ -268,6 +268,30 @@ time. So the rounds alternate, and the alternation is **counterbalanced** —
 even rounds base-first, odd rounds head-first — so a linear drift carries
 equal and opposite bias in the two orders and cancels in the paired deltas.
 
+The two checkouts also **swap directories every second round** (#803). A build
+runs faster or slower depending on where it lives: two identical copies in
+different directories differed by 7% on `parent re-render, 1000 children`. Each
+round in `rounds.json` says whether it was `swapped`. The swap renames the two
+directories, so they must be on one filesystem; `ab.ts` puts them back at the end.
+
+And **three fresh processes per side and round**, whose median is the round's
+result (`--processes`). Other load on the machine can slow a row by half for
+seconds, longer than the row runs in one process.
+
+**What a run can resolve.** With identical code on both sides and 16 rounds (run
+51358776060), the median change and its 95% interval were:
+
+| row | median | 95% interval |
+|---|--:|--:|
+| large-table-1k, string | +0.5% | -0.7% to +1.7% |
+| parent re-render, 1000 children | +0.8% | -1.4% to +3.1% |
+| large-table-1k, stream total | -0.4% | -2.3% to +3.3% |
+
+So 16 rounds can show a change of 3% in the string row, but not reliably in the
+other two: a real 3% there needs more rounds or a benchmark of its own. A PR run
+has 5 rounds and resolves less. To check a machine or a new row, dispatch the
+workflow with the same commit as `base` and `head`.
+
 A row is only called `improved`/`regressed` when **every round agrees in sign**
 (a sign test at p = 2⁻ᴿ, ~3% at the default R=5) **and** the median delta clears
 both 3% and the row's own run-to-run spread. A side whose spread exceeds 10%
