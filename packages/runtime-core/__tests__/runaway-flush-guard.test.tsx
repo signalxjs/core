@@ -14,7 +14,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render } from '@sigx/runtime-dom';
 import { component, jsx } from '@sigx/runtime-core';
-import { signal } from '@sigx/reactivity';
+import { signal, effect, untrack } from '@sigx/reactivity';
 import { queueJob, flushJobs, nextJobId } from '../src/scheduler';
 import type { SchedulerJob } from '../src/scheduler';
 
@@ -54,6 +54,26 @@ describe('dev-mode runaway flush guards (issue #111)', () => {
             expect(() => flushJobs()).toThrow(
                 /Unbounded render flush: a single flush executed more than \d+ render jobs/
             );
+        });
+
+        it('throws when new effects that each owe themselves a re-run keep creating the next', () => {
+            // An own re-run isn't counted for a job that existed before the
+            // flush. These are new, so nothing else bounds them.
+            const CAP = 30000;
+            let made = 0;
+            const spawn = () => {
+                made++;
+                let run: (() => void) | undefined;
+                const own = signal(0);
+                const job: SchedulerJob = Object.assign(() => run!(), { id: nextJobId() });
+                effect(() => {
+                    if (own.value === 0) own.value = 1;
+                    else if (made < CAP) untrack(spawn);
+                }, { scheduler: (r) => { run = r; queueJob(job); } });
+            };
+            queueJob(Object.assign(spawn, { id: nextJobId() }));
+            expect(() => flushJobs()).toThrow(/Unbounded render flush: a single flush executed/);
+            expect(made).toBeLessThan(CAP);
         });
 
         it('recovers after a guard trip: the next flush runs normally', () => {
@@ -120,6 +140,51 @@ describe('dev-mode runaway flush guards (issue #111)', () => {
  * Every loop here has a safety cap, so a missing bound fails an assertion
  * instead of hanging the runner.
  */
+describe('a render loop started from inside a scheduler that runs its job at once', () => {
+    afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+    /** Two renders that trigger each other; `start` begins the loop. */
+    const loop = () => {
+        const go = signal(0), a = signal(0), b = signal(0);
+        const count = { renders: 0 };
+        const CAP = 20000;
+        let n = 0;
+        const A = component(() => () => {
+            if (go.value && a.value >= 0 && ++count.renders < CAP) b.value = ++n;
+            return jsx('i', {});
+        });
+        const B = component(() => () => {
+            if (go.value && b.value >= 0 && ++count.renders < CAP) a.value = ++n;
+            return jsx('i', {});
+        });
+        render(jsx('div', { children: [jsx(A, {}), jsx(B, {})] }), document.createElement('div'));
+        // Owes itself a re-run, and that re-run starts the loop.
+        const start = () => {
+            const own = signal(0);
+            effect(() => {
+                if (own.value === 0) own.value = 1;
+                else untrack(() => { go.value = 1; });
+            }, { scheduler: (run) => run() });
+        };
+        return { start, count, CAP };
+    };
+
+    it('dev: throws', () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { start } = loop();
+        expect(start).toThrow(/Unbounded render flush/);
+    });
+
+    it('production: stops', () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { start, count } = loop();
+        start();
+        expect(count.renders).toBeLessThan(400);
+        expect(error).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('production runaway flush bounds (issue #775)', () => {
     let error: ReturnType<typeof vi.spyOn>;
 
@@ -193,6 +258,38 @@ describe('production runaway flush bounds (issue #775)', () => {
         flushJobs();
         expect(ran).toBe(N);
         expect(error).not.toHaveBeenCalled();
+    });
+
+    it('does not cut off one update that re-renders more components than the fresh-job bound', () => {
+        // The parent's job queues its children DURING the flush. Over twice the
+        // bound: old jobs must not count past the first 100,000 either.
+        const N = 220000;
+        let ran = 0;
+        const children = Array.from({ length: N }, () => job(() => { ran++; }));
+        const parent = job(() => { for (const c of children) queueJob(c); });
+        parent.id = -1;
+        queueJob(parent);
+        flushJobs();
+        expect(ran).toBe(N);
+        expect(error).not.toHaveBeenCalled();
+    });
+
+    it('counts only the new jobs of a flush that also re-runs many old ones', () => {
+        const FRESH = 100000;
+        const old = Array.from({ length: 60000 }, () => job(() => {}));
+        let fresh = 0;
+        const next = (): SchedulerJob => job(() => {
+            if (++fresh < FRESH + 50000) queueJob(next());
+        });
+        const parent = job(() => {
+            for (const o of old) queueJob(o);
+            queueJob(next());
+        });
+        parent.id = -1;
+        queueJob(parent);
+        flushJobs();
+        expect(fresh).toBe(FRESH);
+        expect(error).toHaveBeenCalledTimes(1);
     });
 
     it('does not cut off a long cascade whose renders each run a few times', () => {
