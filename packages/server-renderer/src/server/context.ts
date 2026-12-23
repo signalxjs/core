@@ -357,6 +357,8 @@ export function createSSRContext(options: SSRContextOptions = {}): SSRContext {
         _unflushedAsyncKeys: unflushedAsyncKeys,
         _boundaries: boundaries,
         _unflushedBoundaries: unflushedBoundaries,
+        // Spelled out because Velt can't compile the literal without it (velt-lang/velt#5766).
+        _writerPlan: undefined,
         // Null-prototype headers bag: names can be caller-derived strings,
         // and special keys (__proto__, constructor) must be plain data.
         _response: { headers: Object.create(null) },
