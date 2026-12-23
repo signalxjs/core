@@ -22,6 +22,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   escaper (#766)**, selected by a `velt` condition in the `imports` of
   `@sigx/runtime-core`, which holds the escaper. Node, Vite and the published
   dist are unchanged. Details in `packages/server-renderer/CHANGELOG.md`.
+- **`@sigx/runtime-core` / `sigx`: the `SlotContent<TFill>` type is exported
+  (#776)**, so a library's emitted declarations can name it. It is the type of
+  `children` on a component that declares a `default` slot. Unexported, it was
+  written out inline in a library's `.d.ts` wherever TypeScript expands a
+  factory (`compound()` does), and cut off with `any`. TypeScript 7.1 cuts it
+  off after one level, so users of a library built with it got no error for
+  `[Symbol()]` as children, nor for a render-prop fill of the wrong shape next
+  to an element. Type only: nothing changes at runtime or in what source
+  accepts. Declarations built against this version refer to the new export, so
+  a library that rebuilds against it needs this version as its minimum peer.
 
 ### Fixed
 
