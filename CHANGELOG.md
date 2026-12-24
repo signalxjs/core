@@ -16,11 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `build.rollupOptions.output.manualChunks` in your Vite config. Don't do that in
   an app with resume or islands: the page would run the whole runtime at start
   again.
-- If you filter or group errors by name: in the browser, the error of a failed
-  server function is now named `'ServerFnError'` instead of `'Error'` (#831).
 - Only for TypeScript code that adds members to the global `Error` interface:
-  `ServerFnErrorShape` no longer extends `Error`, so they aren't on it. It is
-  still assignable to `Error`.
+  `ServerFnErrorShape` no longer extends `Error`, so they aren't on it (#831). It
+  is still assignable to `Error`.
 
 ### Fixed
 
@@ -41,12 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **`@sigx/server`: a failed server function rejects with a real `ServerFnError`
-  in the browser too (#831).** `instanceof ServerFnError` works as long as the
-  page has one copy of the package; `isServerFnError` works always and stays the
-  check to use.
-- `ServerFnErrorShape` has the optional `code` that was there at runtime already,
-  such as `'version-skew'`.
+- **`@sigx/server`: after `isServerFnError(error)`, TypeScript knows `error.code`
+  (#831),** such as `'version-skew'`. It was there at runtime already.
 
 ## [1.1.4] — 2026-12-24
 
