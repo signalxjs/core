@@ -9,10 +9,10 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { serverFn, type ServerFnHandlerArgs } from '../src/index';
-import { createDetachedContext } from '../src/context';
+import { contextFrom, createDetachedContext, type ServerFnContext } from '../src/context';
 import { handleServerFnRequest } from '../src/server/index';
 import { runInScope, toContextInit, toScopeInit, type ServerFnScope } from '../src/scope';
-import { stubServerApp } from '../src/testing';
+import { createTestServerFnContext, stubServerApp } from '../src/testing';
 
 // The pipeline is fail-closed (rfc-server-v4 §2.1): stub an authenticated
 // app so scope semantics stay the subject.
@@ -419,6 +419,174 @@ describe('nested scopes', () => {
                 return read();
             });
         await expect(Promise.all([one('alice'), one('bob')])).resolves.toEqual(['alice', 'bob']);
+    });
+});
+
+/**
+ * What a merged context IS (#849). `contextFrom` reads the six
+ * `ServerFnContext` members by name; everything past that is visible only to
+ * code that calls the `__SIGX_SERVERFN_CONTEXT__` resolver itself.
+ */
+describe('the merged context', () => {
+    const request = (headers?: Record<string, string>): Request =>
+        new Request('http://app.test/board', { headers });
+
+    it('never reads request/url of the enclosing context, and they still throw later', () => {
+        let reads = 0;
+        const enclosing = {
+            get request(): Request {
+                reads++;
+                throw new Error('no request');
+            },
+            get url(): URL {
+                reads++;
+                throw new Error('no url');
+            },
+            locals: {}
+        };
+        // `sameRequest` asks once whether the enclosing scope names a request.
+        const merged = toScopeInit({ locals: {} }, enclosing);
+        expect(reads).toBe(1);
+        expect(() => merged.request).toThrow('no request');
+        expect(() => merged.url).toThrow('no url');
+        expect(reads).toBe(3);
+    });
+
+    it('keeps the descriptive error of a detached enclosing context', () => {
+        const merged = toScopeInit({ responseHeaders: new Headers() }, { locals: {} });
+        expect(() => contextFrom(merged).request).toThrow('rq.request is not available');
+        const detached = toScopeInit({}, createDetachedContext());
+        expect(() => detached.request).toThrow('rq.request is not available');
+        expect(() => detached.url).toThrow('rq.url is not available');
+        const twice = toScopeInit({}, detached);
+        expect(() => twice.request).toThrow('rq.request is not available');
+    });
+
+    it('takes abortSignal, responseHeaders and status from the enclosing scope', () => {
+        const enclosing = {
+            request: request(),
+            abortSignal: new AbortController().signal,
+            responseHeaders: new Headers(),
+            status: vi.fn(),
+            locals: {}
+        };
+        const rq = contextFrom(toScopeInit(request({ cookie: 'sid=1' }), enclosing));
+        expect(rq.abortSignal).toBe(enclosing.abortSignal);
+        expect(rq.responseHeaders).toBe(enclosing.responseHeaders);
+        rq.status(201);
+        expect(enclosing.status).toHaveBeenCalledWith(201);
+        expect(rq.request.headers.get('cookie')).toBe('sid=1');
+        expect(rq.locals).toBe(enclosing.locals);
+    });
+
+    it('a supplied value wins, also null and false; undefined does not', () => {
+        const enclosing = { request: request(), responseHeaders: new Headers(), locals: {} };
+        const own = { responseHeaders: new Headers(), abortSignal: new AbortController().signal };
+        const merged = toScopeInit({ ...own, request: undefined, locals: undefined }, enclosing);
+        expect(merged.responseHeaders).toBe(own.responseHeaders);
+        expect(merged.abortSignal).toBe(own.abortSignal);
+        expect(merged.request).toBe(enclosing.request);
+        expect(merged.locals).toBe(enclosing.locals);
+
+        const falsy = toScopeInit(
+            { responseHeaders: null, status: false } as unknown as Partial<ServerFnContext>,
+            enclosing
+        );
+        expect(falsy.responseHeaders).toBeNull();
+        expect(falsy.status).toBe(false);
+    });
+
+    it('a member the enclosing scope gets later is seen', () => {
+        const enclosing: Partial<ServerFnContext> = { locals: {} };
+        const merged = toScopeInit({}, enclosing);
+        expect(merged.responseHeaders).toBeUndefined();
+        enclosing.responseHeaders = new Headers();
+        enclosing.request = request();
+        expect(merged.responseHeaders).toBe(enclosing.responseHeaders);
+        expect(merged.request).toBe(enclosing.request);
+    });
+
+    it('a getter of the enclosing context sees the merged members through `this`', () => {
+        const enclosing = {
+            request: request(),
+            get url(): URL {
+                return new URL(this.request.url);
+            },
+            locals: {}
+        };
+        const merged = toScopeInit(new Request('https://app.test/board'), enclosing);
+        expect(merged.url?.protocol).toBe('https:');
+        // …and from two scopes further in, those of the innermost.
+        const middle = toScopeInit({}, enclosing);
+        const inner = toScopeInit(new Request('https://app.test/board'), middle);
+        expect(inner.url?.protocol).toBe('https:');
+        expect(middle.url?.protocol).toBe('http:');
+    });
+
+    it('takes members from the class of an enclosing context', () => {
+        const headers = new Headers();
+        class AppContext {
+            locals = {};
+            get responseHeaders(): Headers {
+                return headers;
+            }
+        }
+        const merged = toScopeInit({}, toScopeInit({}, new AppContext()));
+        expect(merged.responseHeaders).toBe(headers);
+    });
+
+    it('merges three levels, each with its own part', () => {
+        const outer = { request: request(), responseHeaders: new Headers(), locals: { user: 'a' } };
+        const signal = new AbortController().signal;
+        const middle = toScopeInit({ abortSignal: signal }, outer);
+        const innerRequest = request({ cookie: 'sid=1' });
+        const inner = toScopeInit(innerRequest, middle);
+        expect(inner.request).toBe(innerRequest);
+        expect(inner.abortSignal).toBe(signal);
+        expect(inner.responseHeaders).toBe(outer.responseHeaders);
+        expect(inner.locals).toBe(outer.locals);
+        // The enclosing scopes stay as they were.
+        expect(middle.request).toBe(outer.request);
+        expect(Object.keys(outer)).toEqual(['request', 'responseHeaders', 'locals']);
+    });
+
+    it('a merged context is stored as is when nothing encloses it', () => {
+        const merged = toScopeInit({}, { responseHeaders: new Headers(), locals: {} });
+        expect(toScopeInit(merged)).toBe(merged);
+    });
+
+    it('a nested request replaces the one of a context with getter-only members', async () => {
+        // `rq` itself and `createTestServerFnContext()` have `request`/`url` as
+        // getters without a setter. Assigning over an inherited one threw a
+        // TypeError when the merge was `Object.create(enclosing)` (#849).
+        const read = serverFn({
+            handler: async ({ rq }) => [rq.request.headers.get('cookie'), rq.locals.user]
+        });
+        for (const enclosing of [
+            contextFrom({ request: request(), locals: { user: 'alice' } }),
+            createTestServerFnContext({ request: request(), locals: { user: 'alice' } })
+        ]) {
+            await expect(
+                runInScope(enclosing, () =>
+                    runInScope(nodeRequest({ host: 'app.test', cookie: 'sid=1' }, '/board'), () => read())
+                )
+            ).resolves.toEqual(['sid=1', 'alice']);
+        }
+    });
+
+    it('members can be set, and the enclosing context keeps its own', () => {
+        const outer = { request: request(), responseHeaders: new Headers(), locals: {} };
+        const before = outer.responseHeaders;
+        const merged = toScopeInit({}, outer);
+        const mine = new Headers();
+        merged.responseHeaders = mine;
+        merged.locals = { user: 'b' };
+        expect(merged.responseHeaders).toBe(mine);
+        expect(Object.keys(merged)).toContain('responseHeaders');
+        expect(outer.responseHeaders).toBe(before);
+        expect(outer.locals).toEqual({});
+        // Set, it counts as supplied.
+        expect(toScopeInit(merged, { locals: {} }).responseHeaders).toBe(mine);
     });
 });
 

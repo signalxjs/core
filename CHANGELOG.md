@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   child (#843).** From Vite 8.4.4 on, the minifier moves a function that is used
   once into its call, so that it is created again on every call. `signal()` and the
   code for a `computed` child no longer have such helpers.
+- **`@sigx/server`: a nested scope can supply its own request inside a server
+  function's context (#849).** With `rq` or `createTestServerFnContext()` as the
+  enclosing context of `runWithServerFnContext`, a nested scope for the same request,
+  such as a render, failed with `Cannot set property request of #<Object> which has
+  only a getter`.
 
 ## [1.1.5] — 2026-12-24
 

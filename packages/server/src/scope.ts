@@ -154,12 +154,7 @@ export function toScopeInit(
         init instanceof Request ? { request: init } : init;
 
     if (enclosing && sameRequest(enclosing, incoming)) {
-        // Prototype delegation rather than a spread OF THE ENCLOSING init: a
-        // spread reads every enumerable property, and a context built by
-        // `contextFrom` carries lazy `request`/`url` getters that throw when
-        // nothing supplied a request. Inheriting leaves them lazy and keeps
-        // `responseHeaders`/`status` pointing at the ones the outer scope owns.
-        const merged: Partial<ServerFnContext> = Object.create(enclosing);
+        const merged = mergedOver(enclosing);
         for (const key of Object.keys(incoming) as (keyof ServerFnContext)[]) {
             // Supplied fields win; an explicit `undefined` must not shadow the
             // enclosing value. READING is what needs the guard: a context built
@@ -184,6 +179,68 @@ export function toScopeInit(
 
     if (__DEV__ && enclosing) noticeFreshStore(enclosing, incoming);
     return incoming.locals ? incoming : { ...incoming, locals: {} };
+}
+
+/**
+ * A context that forwards each member to `enclosing` until it is set here.
+ *
+ * Spelled out rather than `Object.create(enclosing)`: Velt has no prototype
+ * that is a real object (#849). And not a spread, which reads every member: a
+ * context built by `contextFrom` carries lazy `request`/`url` getters that
+ * throw when nothing supplied a request. Forwarding leaves them lazy and keeps
+ * `responseHeaders`/`status` pointing at the ones the outer scope owns.
+ */
+function mergedOver(enclosing: Partial<ServerFnContext>): Partial<ServerFnContext> {
+    const own: Partial<ServerFnContext> = {};
+    return {
+        get request() {
+            return 'request' in own ? own.request : enclosingMember(enclosing, 'request', this);
+        },
+        set request(value) {
+            own.request = value;
+        },
+        get url() {
+            return 'url' in own ? own.url : enclosingMember(enclosing, 'url', this);
+        },
+        set url(value) {
+            own.url = value;
+        },
+        get abortSignal() {
+            return 'abortSignal' in own ? own.abortSignal : enclosingMember(enclosing, 'abortSignal', this);
+        },
+        set abortSignal(value) {
+            own.abortSignal = value;
+        },
+        get responseHeaders() {
+            return 'responseHeaders' in own
+                ? own.responseHeaders
+                : enclosingMember(enclosing, 'responseHeaders', this);
+        },
+        set responseHeaders(value) {
+            own.responseHeaders = value;
+        },
+        get status() {
+            return 'status' in own ? own.status : enclosingMember(enclosing, 'status', this);
+        },
+        set status(value) {
+            own.status = value;
+        },
+        // The caller always sets it.
+        locals: undefined
+    };
+}
+
+/**
+ * Read a member of the enclosing context. `receiver` is the innermost merged
+ * context: an app's own `get url() { return new URL(this.request.url) }` sees
+ * the nested scope's request through it.
+ */
+function enclosingMember<K extends keyof ServerFnContext>(
+    enclosing: Partial<ServerFnContext>,
+    key: K,
+    receiver: Partial<ServerFnContext>
+): ServerFnContext[K] | undefined {
+    return Reflect.get(enclosing, key, receiver);
 }
 
 /**
