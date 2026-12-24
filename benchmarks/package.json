@@ -25,14 +25,14 @@
         "@sigx/server": "workspace:*",
         "@sigx/server-renderer": "workspace:*",
         "@sigx/ssr-islands": "workspace:*",
-        "@types/node": "^26.6.5",
-        "@vue/server-renderer": "^3.5.44",
+        "@types/node": "^26.6.12",
+        "@vue/server-renderer": "^3.5.48",
         "mitata": "^1.0.0",
         "preact": "^10.29.8",
-        "preact-render-to-string": "^6.8.1",
+        "preact-render-to-string": "^6.8.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "sigx": "workspace:*",
-        "vue": "^3.5.44"
+        "vue": "^3.5.48"
     }
 }
