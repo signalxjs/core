@@ -8,14 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **`@sigx/server`: a failed server function rejects with a real `ServerFnError`
-  in the browser too (#831).** Its `name` is now `'ServerFnError'` instead of
-  `'Error'`, so check for that if you filter or group errors by name. `instanceof
-  ServerFnError` works as long as the page has one copy of the package;
-  `isServerFnError` works always and stays the check to use.
-- `ServerFnErrorShape` has the optional `code` that was there at runtime already,
-  such as `'version-skew'`. It is still assignable to `Error`, but no longer
-  extends it: a member that you add to the global `Error` interface isn't on it.
+- **`@sigx/server`: after `isServerFnError(error)`, TypeScript knows `error.code`
+  (#831),** such as `'version-skew'`. It was there at runtime already.
+  `ServerFnErrorShape` is still assignable to `Error`, but no longer extends it:
+  a member that you add to the global `Error` interface isn't on it.
 
 ### Fixed
 
