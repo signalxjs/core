@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.6] — 2026-12-24
+
 ### Fixed
 
 - **Newer minifiers no longer create a function for each signal and each `computed`
@@ -2408,7 +2410,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.5...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.6...HEAD
+[1.1.6]: https://github.com/signalxjs/core/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/signalxjs/core/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/signalxjs/core/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/signalxjs/core/compare/v1.1.2...v1.1.3
