@@ -62,9 +62,9 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.6.5",
-        "typescript": "^7.0.2",
-        "vite": "^8.3.4",
+        "@types/node": "^26.6.12",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5",
         "sigx": "workspace:^",
         "@sigx/server-renderer": "workspace:^"
     },

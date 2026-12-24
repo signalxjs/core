@@ -69,10 +69,10 @@
         "@sigx/server": "workspace:^"
     },
     "devDependencies": {
-        "@types/node": "^26.6.5",
+        "@types/node": "^26.6.12",
         "sigx": "workspace:^",
-        "typescript": "^7.0.2",
-        "vite": "^8.3.4",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5",
         "@sigx/server-renderer": "workspace:^",
         "@sigx/server": "workspace:^",
         "@sigx/ssr-islands": "workspace:^",
