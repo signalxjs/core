@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   too short a value was sent. In `<input type="number">`, a text that is no
   number yet (`-`, `1e`) and another spelling of the same number (`1.0`) are no
   longer replaced while typing. A model that changes the text still corrects the
-  field.
+  field. This needs a `model` or an `on*` handler such as `onInput` on the field or a
+  parent; a field that only `addEventListener` listens to is written as before.
 
 ## [1.1.3] — 2026-12-23
 

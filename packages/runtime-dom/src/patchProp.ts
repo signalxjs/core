@@ -53,6 +53,20 @@ function clearStale(dom: Element, key: string): void {
 }
 
 /**
+ * Marks an element that got an event since its value was last patched (any
+ * event: `onKeyUp` can write the state as well as `onInput`). Only there can
+ * the element hold a text the renderer didn't write, so only there is its value
+ * read before a write: reading it on every input makes a render of many inputs
+ * about a third slower.
+ *
+ * The mark is set by the listeners that `on*` props and `model` install anyway,
+ * before the app's handler runs. A field that only a listener from outside
+ * (`addEventListener`) hears is not marked and gets every write.
+ */
+const TYPED = '__sigx_typed';
+type TypedElement = EventTarget & { [TYPED]?: boolean };
+
+/**
  * Whether a text field already holds `value` (`text` is its string form).
  *
  * Writing the same text again is not free of effects: Chromium takes it as a
@@ -64,9 +78,10 @@ function clearStale(dom: Element, key: string): void {
  */
 function holdsValue(el: HTMLInputElement | HTMLTextAreaElement, value: unknown, text: string): boolean {
     const held = el.value;
-    if (held === text) return true;
-    if (typeof value !== 'number' || el.type !== 'number') return false;
-    return held === '' ? value !== value : Number(held) === value;
+    return held === text || (
+        typeof value === 'number' && el.type === 'number'
+        && (held ? +held === value : value !== value)
+    );
 }
 
 export function patchProp(dom: Element, key: string, prevValue: any, nextValue: any, isSVG?: boolean, appContext?: AppContext | null) {
@@ -177,6 +192,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
 
                 const handler = (e: Event) => {
                     const target = e.target as HTMLInputElement;
+                    (target as TypedElement)[TYPED] = true;
                     let val: any;
 
                     if (target.type === 'checkbox' || target.type === 'radio') {
@@ -246,6 +262,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                 existing.appContext = appContext;
             } else {
                 const invoker = function (e: Event) {
+                    (e.target as TypedElement)[TYPED] = true;
                     try {
                         if (e instanceof CustomEvent) {
                             invoker.value(e.detail);
@@ -305,6 +322,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
         const tagName = dom.tagName.toLowerCase();
         if ((tagName === 'input' || tagName === 'textarea' || tagName === 'select') &&
             (key === 'value' || key === 'checked')) {
+            const text = String(newValue ?? '');
             if (tagName === 'select' && key === 'value') {
                 // Defer setting select value until options are mounted
                 queueMicrotask(() => {
@@ -316,7 +334,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                             options[i].selected = values.includes(options[i].value);
                         }
                     } else {
-                        (dom as HTMLSelectElement).value = String(newValue ?? '');
+                        (dom as HTMLSelectElement).value = text;
                     }
                 });
                 return;
@@ -325,14 +343,23 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
             if (key === 'checked' && tagName === 'input') {
                 (dom as HTMLInputElement).checked = Boolean(newValue);
             } else if (key === 'value') {
-                const el = dom as HTMLInputElement | HTMLTextAreaElement;
-                const text = String(newValue ?? '');
+                const el = dom as (HTMLInputElement | HTMLTextAreaElement) & TypedElement;
+                const typed = el[TYPED];
+                // From here on the element holds what this patch leaves in it,
+                // until the next event. Not with NaN: that differs from itself,
+                // so each render patches it again.
+                if (typed && newValue === newValue) el[TYPED] = false;
                 // `null` is a mount or a hydration, which always write: only
                 // that detaches the value from the element's markup, and
                 // hydration goes on to remove a textarea's server-rendered text.
                 // From NaN to empty, the app clears a number field that may
                 // show a text like '1e', which reads as '' too.
-                if (oldValue === null || (oldValue !== oldValue && text === '') || !holdsValue(el, newValue, text)) {
+                if (
+                    oldValue === null
+                    || !typed
+                    || (oldValue !== oldValue && text === '')
+                    || !holdsValue(el, newValue, text)
+                ) {
                     el.value = text;
                 }
             }
