@@ -56,6 +56,7 @@ import { execSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { build } from 'vite';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -394,6 +395,76 @@ await withApp({ filter: '@sigx/ssr-islands-example', dir: 'examples/ssr-islands'
         assert(counted, 'islands /: the client:load island is interactive');
         await assertMarkerSurvival(page, 'islands / after interaction');
     });
+
+// ---- Bound inputs (#827) ------------------------------------------------
+// Not hydration, but it needs the same real browser: happy-dom neither knows
+// that a value was typed (`tooShort`) nor keeps a number field's text that is
+// no number.
+{
+    console.log('\n[hydration-smoke] bound inputs');
+    const entry = '\0inputs';
+    const { output } = await build({
+        configFile: false,
+        root: repoRoot,
+        logLevel: 'warn',
+        resolve: { alias: { sigx: join(repoRoot, 'packages/sigx/dist/sigx.prod.js') } },
+        plugins: [{
+            name: 'inputs-entry',
+            resolveId: (id) => (id === 'inputs' ? entry : null),
+            load: (id) => (id === entry ? `
+                import { component, jsx, render, signal } from 'sigx';
+                const s = window.state = signal({ text: '', count: 1, upper: '' });
+                const App = component(() => () => jsx('form', {
+                    onSubmit: (e) => { e.preventDefault(); window.sent = true; },
+                    children: [
+                        jsx('input', { id: 'text', minlength: 3, model: () => s.text }),
+                        jsx('input', { id: 'count', type: 'number', model: () => s.count }),
+                        jsx('input', { id: 'upper', value: s.upper, onInput: (e) => { s.upper = e.target.value.toUpperCase(); } }),
+                        jsx('button', { children: 'send' })
+                    ]
+                }));
+                render(jsx(App, {}), document.getElementById('app'));` : null)
+        }],
+        build: { write: false, modulePreload: false, rollupOptions: { input: 'inputs' } }
+    });
+
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        page.on('pageerror', (e) => {
+            failures++;
+            console.error(`  ❌ uncaught page error: ${e.message}`);
+        });
+        await page.setContent('<div id="app"></div>');
+        await page.addScriptTag({ type: 'module', content: output[0].code });
+        const badInput = () => page.locator('#count').evaluate((el) => el.validity.badInput);
+
+        await page.locator('#text').pressSequentially('ab');
+        assert(await page.locator('#text').evaluate((el) => el.validity.tooShort), 'a typed text below minlength is tooShort');
+        await page.locator('button').click();
+        assert(!(await page.evaluate(() => window.sent)), 'a form with a text that is too short is not sent');
+        await page.locator('#text').press('End');
+        await page.locator('#text').press('ArrowLeft');
+        await page.locator('#text').pressSequentially('XY');
+        assert(await page.locator('#text').inputValue() === 'aXYb', 'the cursor stays when typing in the middle');
+        await page.locator('button').click();
+        assert(await page.evaluate(() => window.sent === true), 'the form is sent once the text is long enough');
+
+        await page.locator('#upper').pressSequentially('ab');
+        assert(await page.locator('#upper').inputValue() === 'AB', 'a model that changes the text corrects the input');
+
+        for (const empty of ['undefined', "''"]) {
+            await page.evaluate('state.count = 1');
+            await page.locator('#count').press('ControlOrMeta+a');
+            await page.locator('#count').pressSequentially('1e');
+            assert(await badInput(), 'number: a text that is no number yet is not wiped');
+            await page.evaluate(`state.count = ${empty}`);
+            assert(!(await badInput()), `number: setting the model to ${empty} clears that text`);
+        }
+    } finally {
+        await browser.close();
+    }
+}
 
 if (failures > 0) {
     console.error(`\n❌ hydration-smoke: ${failures} assertion(s) failed`);

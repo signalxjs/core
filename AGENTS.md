@@ -187,7 +187,8 @@ pnpm smoke:hydration   # did the prod build actually HYDRATE, or silently re-ren
                        # Builds examples/spa-ssr + examples/ssr-islands, serves them, and drives Chromium:
                        # every <!--$c:N--> marker the server sent must still be in the live DOM (a bail's
                        # removeSSRRange takes nested markers with it). Both mismatch warnings are __DEV__-gated,
-                       # so this is the ONLY hydration signal a prod dist has (#377). Needs a browser:
+                       # so this is the ONLY hydration signal a prod dist has (#377). Also types into bound
+                       # inputs, for what happy-dom can't show (#827). Needs a browser:
                        # `pnpm exec playwright install chromium` once. CI job: hydration-smoke.
 pnpm smoke:resume      # the resumability ladder in a real browser, against BOTH the prod build and the
                        # dev server of examples/resume (after pnpm build): loader-only boot, first-event

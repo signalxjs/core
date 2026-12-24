@@ -330,7 +330,11 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                 // `null` is a mount or a hydration, which always write: only
                 // that detaches the value from the element's markup, and
                 // hydration goes on to remove a textarea's server-rendered text.
-                if (oldValue === null || !holdsValue(el, newValue, text)) el.value = text;
+                // From NaN to empty, the app clears a number field that may
+                // show a text like '1e', which reads as '' too.
+                if (oldValue === null || (oldValue !== oldValue && text === '') || !holdsValue(el, newValue, text)) {
+                    el.value = text;
+                }
             }
         } else if (key in dom) {
             // Skip undefined/null to avoid DOM coercing to 0 for numeric props like maxLength

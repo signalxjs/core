@@ -211,6 +211,14 @@ describe('patchProp', () => {
             expect(writes).toEqual([]);
         });
 
+        it('type="number": clearing a NaN model removes the text that is no number', () => {
+            for (const empty of ['', undefined]) {
+                const { el, writes } = recorded(numberInput(), '');
+                patchProp(el, 'value', NaN, empty);
+                expect(writes).toEqual(['']);
+            }
+        });
+
         it('type="number": leaves another spelling of the same number alone', () => {
             const { el, writes } = recorded(numberInput(), '1e1');
             patchProp(el, 'value', NaN, 10);
