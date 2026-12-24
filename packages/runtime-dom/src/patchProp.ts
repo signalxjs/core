@@ -340,9 +340,9 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                 return;
             }
 
-            if (key === 'checked' && tagName === 'input') {
-                (dom as HTMLInputElement).checked = Boolean(newValue);
-            } else if (key === 'value') {
+            if (key === 'checked') {
+                if (tagName === 'input') (dom as HTMLInputElement).checked = Boolean(newValue);
+            } else {
                 const el = dom as (HTMLInputElement | HTMLTextAreaElement) & TypedElement;
                 const typed = el[TYPED];
                 // From here on the element holds what this patch leaves in it,
