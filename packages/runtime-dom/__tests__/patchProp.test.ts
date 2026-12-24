@@ -321,6 +321,14 @@ describe('patchProp', () => {
                 expect(writes).toEqual(['5']);
             }
         });
+
+        it('an event adds no member to the element (#832)', () => {
+            const el = document.createElement('input');
+            patchProp(el, 'onInput', null, () => {});
+            const before = Reflect.ownKeys(el);
+            el.dispatchEvent(new Event('input'));
+            expect(Reflect.ownKeys(el)).toEqual(before);
+        });
     });
 
     describe('unknown keys — setAttribute fallback', () => {

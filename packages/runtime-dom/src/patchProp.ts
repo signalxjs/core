@@ -53,18 +53,19 @@ function clearStale(dom: Element, key: string): void {
 }
 
 /**
- * Marks an element that got an event since its value was last patched (any
- * event: `onKeyUp` can write the state as well as `onInput`). Only there can
- * the element hold a text the renderer didn't write, so only there is its value
- * read before a write: reading it on every input makes a render of many inputs
- * about a third slower.
+ * The elements that got an event since their value was last patched (any
+ * event: `onKeyUp` can write the state as well as `onInput`). Only they can
+ * hold a text the renderer didn't write, so only their value is read before a
+ * write: reading it on every input makes a render of many inputs about a third
+ * slower.
  *
- * The mark is set by the listeners that `on*` props and `model` install anyway,
+ * A set and not a member on the element: Velt can't add one to a DOM class.
+ *
+ * Elements are added by the listeners that `on*` props and `model` install anyway,
  * before the app's handler runs. A field that only a listener from outside
- * (`addEventListener`) hears is not marked and gets every write.
+ * (`addEventListener`) hears is not in here and gets every write.
  */
-const TYPED = '__sigx_typed';
-type TypedElement = EventTarget & { [TYPED]?: boolean };
+const typedElements = new WeakSet<EventTarget>();
 
 /**
  * Whether a text field already holds `value` (`text` is its string form).
@@ -192,7 +193,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
 
                 const handler = (e: Event) => {
                     const target = e.target as HTMLInputElement;
-                    (target as TypedElement)[TYPED] = true;
+                    typedElements.add(target);
                     let val: any;
 
                     if (target.type === 'checkbox' || target.type === 'radio') {
@@ -262,7 +263,9 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                 existing.appContext = appContext;
             } else {
                 const invoker = function (e: Event) {
-                    (e.target as TypedElement)[TYPED] = true;
+                    // Runs on every event, `mousemove` too: the test is cheaper
+                    // than adding an element that can't hold a text.
+                    if ('value' in e.target!) typedElements.add(e.target);
                     try {
                         if (e instanceof CustomEvent) {
                             invoker.value(e.detail);
@@ -343,12 +346,12 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
             if (key === 'checked') {
                 if (tagName === 'input') (dom as HTMLInputElement).checked = Boolean(newValue);
             } else {
-                const el = dom as (HTMLInputElement | HTMLTextAreaElement) & TypedElement;
-                const typed = el[TYPED];
-                // From here on the element holds what this patch leaves in it,
+                const el = dom as HTMLInputElement | HTMLTextAreaElement;
+                // Read and cleared in one step (`delete` tells if it was there):
+                // from here on the element holds what this patch leaves in it,
                 // until the next event. Not with NaN: that differs from itself,
                 // so each render patches it again.
-                if (typed && newValue === newValue) el[TYPED] = false;
+                const typed = newValue === newValue ? typedElements.delete(el) : typedElements.has(el);
                 // `null` is a mount or a hydration, which always write: only
                 // that detaches the value from the element's markup, and
                 // hydration goes on to remove a textarea's server-rendered text.
