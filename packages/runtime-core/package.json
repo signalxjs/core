@@ -1,6 +1,6 @@
 {
     "name": "@sigx/runtime-core",
-    "version": "1.1.3",
+    "version": "1.1.4",
     "description": "Runtime core for SignalX",
     "type": "module",
     "main": "./dist/index.js",

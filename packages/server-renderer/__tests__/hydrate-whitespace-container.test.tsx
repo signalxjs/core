@@ -33,6 +33,7 @@ import {
     ssrComponentMarkers,
     nextTick,
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 /** Did the hydrator bail and re-render this component from scratch? */
 function bailed(spy: ReturnType<typeof vi.spyOn>): boolean {
@@ -73,7 +74,7 @@ describe('hydration against a whitespace-formatted container', () => {
         const original = container.querySelector('.card');
         expect(original).not.toBeNull();
 
-        const vnode = { type: Card, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Card, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -98,7 +99,7 @@ describe('hydration against a whitespace-formatted container', () => {
 
         const originalList = container.querySelector('ul.list');
 
-        const vnode = { type: List, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: List, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -130,7 +131,7 @@ describe('hydration against a whitespace-formatted container', () => {
         const originalInner = container.querySelector('.inner');
         expect(originalInner).not.toBeNull();
 
-        const vnode = { type: Outer, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Outer, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -158,7 +159,7 @@ describe('hydration against a whitespace-formatted container', () => {
         // asserting the plain-whitespace case instead.
         expect(container.textContent).toContain(' ');
 
-        const vnode = { type: Table, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Table, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -182,7 +183,7 @@ describe('hydration against a whitespace-formatted container', () => {
             ssrComponentMarkers(1, 'Loading…<div class="empty">none</div>')
         );
 
-        const vnode = { type: Table, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Table, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 

@@ -8,6 +8,7 @@ import {
     parseStringStyle,
     stringifyStyle
 } from '../src/server/render-core';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 describe('escapeHtml', () => {
     it('escapes all five HTML-special characters', () => {
@@ -103,19 +104,19 @@ describe('stringifyStyle', () => {
 
 describe('renderToString — host element attribute serialization', () => {
     function HostHelper(props: Record<string, any>): any {
-        return {
+        return markVNode({
             type: 'div',
             props,
             key: null,
             children: [],
             dom: null
-        };
+        });
     }
 
     it('emits void elements without a closing tag', async () => {
-        const html = await renderToString({
+        const html = await renderToString(markVNode({
             type: 'img', props: { src: '/x.png', alt: 'x' }, key: null, children: [], dom: null
-        } as any);
+        }) as any);
         expect(html).toBe('<img src="/x.png" alt="x">');
     });
 
@@ -204,13 +205,13 @@ describe('renderToString — host element attribute serialization', () => {
 
 describe('renderToString — Comment vnodes', () => {
     it('renders an explicit Comment node as <!---->', async () => {
-        const html = await renderToString({
+        const html = await renderToString(markVNode({
             type: Comment as any,
             props: {},
             key: null,
             children: [],
             dom: null
-        } as any);
+        }) as any);
         expect(html).toBe('<!---->');
     });
 });
@@ -397,13 +398,13 @@ describe('renderToString — component error handling', () => {
             const data = useData('rc-throw-fail', async () => {
                 throw new Error('load-fail');
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'div',
                 props: { class: 'load-fail' },
                 key: null,
                 children: [data.error ? `failed: ${data.error.message}` : 'no error'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'LoadFail' });
 
         const ssr = createSSR();
@@ -423,13 +424,13 @@ describe('renderToString — component error handling', () => {
             const data = useData('rc-soft-fail', async () => {
                 throw new Error('soft-fail');
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'div',
                 props: { class: 'soft' },
                 key: null,
                 children: [data.error ? `error: ${data.error.message}` : 'no error'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'SoftFail' });
 
         const html = await renderToString((SoftFail as any)({}));
@@ -442,13 +443,13 @@ describe('renderToString — component error handling', () => {
 describe('renderToString — async setup (Promise-returning)', () => {
     it('awaits a Promise<renderFn> from setup()', async () => {
         const AsyncSetup = component(() => {
-            return Promise.resolve(() => ({
+            return Promise.resolve(() => (markVNode({
                 type: 'span',
                 props: { class: 'async-done' },
                 key: null,
                 children: [],
                 dom: null
-            } as any));
+            }) as any));
         }, { name: 'AsyncSetup' });
 
         const html = await renderToString((AsyncSetup as any)({}));
@@ -463,13 +464,13 @@ describe('renderToString — useData block mode', () => {
                 await Promise.resolve();
                 return 'ready';
             });
-            return () => ({
+            return () => (markVNode({
                 type: 'span',
                 props: { class: 'loaded' },
                 key: null,
                 children: [data.value ?? 'pending'],
                 dom: null
-            } as any);
+            }) as any);
         }, { name: 'Loaded' });
 
         const html = await renderToString((Loaded as any)({}));
@@ -481,17 +482,17 @@ describe('renderToString — useData block mode', () => {
 describe('renderToString — text-boundary marker between adjacent text children', () => {
     it('inserts <!--t--> between adjacent text vnodes in slow path', async () => {
         // Build a host element with two adjacent text nodes (force slow path with a host child)
-        const html = await renderToString({
+        const html = await renderToString(markVNode({
             type: 'div',
             props: {},
             key: null,
             children: [
                 'hello',
                 'world',
-                { type: 'span', props: {}, key: null, children: ['inner'], dom: null }
+                markVNode({ type: 'span', props: {}, key: null, children: ['inner'], dom: null })
             ],
             dom: null
-        } as any);
+        }) as any);
         // The fast path doesn't apply because of the non-leaf <span>, so we use the slow path
         expect(html).toContain('hello<!--t-->world');
     });

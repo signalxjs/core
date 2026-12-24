@@ -19,6 +19,7 @@ import {
     ssrComponentMarkers,
     nextTick,
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 // ============================================================================
 // Helpers
@@ -115,13 +116,13 @@ describe('Bug 1: lazy() SSR hydration mismatch', () => {
         expect(container.querySelectorAll('.dashboard').length).toBe(1);
 
         // Hydrate with the lazy component (which hasn't loaded yet on client)
-        const vnode = {
+        const vnode = markVNode({
             type: LazyComp,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -154,13 +155,13 @@ describe('Bug 1: lazy() SSR hydration mismatch', () => {
         const ssrHtml = ssrComponentMarkers(1, innerComponent);
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: LazyDashboard,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -184,13 +185,13 @@ describe('Bug 1: lazy() SSR hydration mismatch', () => {
         const ssrHtml = ssrComponentMarkers(1, innerComponent);
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: LazyDashboard,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -211,13 +212,13 @@ describe('Bug 1: lazy() SSR hydration mismatch', () => {
         const ssrHtml = ssrComponentMarkers(1, '<div class="dashboard-v1">Old Dashboard</div>');
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: LazyComp,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -299,13 +300,13 @@ describe('Bug 3: lazy() hydration null element with siblings', () => {
         expect(container.querySelectorAll('.footer').length).toBe(1);
 
         // Hydrate - LazyComp hasn't loaded its chunk yet, will return null on first render
-        const vnode = {
+        const vnode = markVNode({
             type: Layout,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -371,13 +372,13 @@ describe('Bug 3: lazy() hydration null element with siblings', () => {
 
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: Layout,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -457,13 +458,13 @@ describe('Bug 4: lazy() SSR rendered null but client renders content', () => {
         expect(container.querySelectorAll('.dashboard').length).toBe(0);
 
         // Hydrate — the lazy component is already pre-loaded, so it renders content immediately
-        const vnode = {
+        const vnode = markVNode({
             type: Layout,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -502,13 +503,13 @@ describe('Bug 4: lazy() SSR rendered null but client renders content', () => {
         const ssrHtml = ssrComponentMarkers(1, layoutContent);
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: Layout,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
@@ -557,13 +558,13 @@ describe('Bug 4: lazy() SSR rendered null but client renders content', () => {
         expect(container.querySelectorAll('.footer').length).toBe(1);
         expect(container.querySelectorAll('.dashboard').length).toBe(0);
 
-        const vnode = {
+        const vnode = markVNode({
             type: Layout,
             props: {},
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await nextTick();
