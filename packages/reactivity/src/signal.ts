@@ -209,7 +209,9 @@ export function signal<T>(target: T): PrimitiveSignal<T> | Signal<T & object> {
     // Written out, like the collection test below: minifiers put a helper that
     // is used once into its call, as a function created on every call (#843).
     if (target === null || (typeof target !== 'object' && typeof target !== 'function')) {
-        return markSignal(signal({ value: target })) as unknown as PrimitiveSignal<T>;
+        // `as unknown` keeps Velt from instantiating signal<{ value: T }>,
+        // signal<{ value: { value: T } }>, … without end.
+        return markSignal(signal({ value: target as unknown })) as unknown as PrimitiveSignal<T>;
     }
 
     const objectTarget = target as T & object;
