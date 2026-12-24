@@ -141,6 +141,100 @@ describe('patchProp', () => {
         });
     });
 
+    describe('value — an unchanged value is not written back (#827)', () => {
+        /** The element with every script write to `value` recorded. */
+        function recorded<T extends HTMLElement>(el: T, reads?: string) {
+            const writes: string[] = [];
+            const proto = Object.getPrototypeOf(el);
+            const native = Object.getOwnPropertyDescriptor(proto, 'value');
+            let own = '';
+            Object.defineProperty(el, 'value', {
+                configurable: true,
+                get: () => reads ?? (native?.get ? native.get.call(el) : own),
+                set: (v: string) => {
+                    writes.push(v);
+                    if (native?.set) native.set.call(el, v);
+                    else own = v;
+                }
+            });
+            return { el, writes };
+        }
+        const numberInput = () => {
+            const el = document.createElement('input');
+            el.type = 'number';
+            return el;
+        };
+
+        for (const tag of ['input', 'textarea'] as const) {
+            it(`<${tag}>: skips the write when the element already holds the text`, () => {
+                const { el, writes } = recorded(document.createElement(tag));
+                el.value = 'ab';
+                writes.length = 0;
+                patchProp(el, 'value', 'a', 'ab');
+                expect(writes).toEqual([]);
+            });
+
+            it(`<${tag}>: writes a value the element does not hold`, () => {
+                const { el, writes } = recorded(document.createElement(tag));
+                el.value = 'ab ';
+                writes.length = 0;
+                patchProp(el, 'value', 'a', 'ab');
+                patchProp(el, 'value', 'ab', undefined);
+                expect(writes).toEqual(['ab', '']);
+            });
+
+            it(`<${tag}>: always writes on mount and hydration`, () => {
+                const { el, writes } = recorded(document.createElement(tag));
+                patchProp(el, 'value', null, '');
+                expect(writes).toEqual(['']);
+            });
+        }
+
+        it('does not write per keystroke through a model', () => {
+            const state = signal({ name: '' });
+            render(jsx(component(() => () => jsx('input', { model: () => state.name })), {}), container);
+            const { el, writes } = recorded(container.querySelector('input')!);
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, 'ab');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            expect(state.name).toBe('ab');
+            expect(writes).toEqual([]);
+            state.name = 'AB';
+            expect(writes).toEqual(['AB']);
+        });
+
+        it('type="number": leaves a text that is no number yet alone', () => {
+            // '1e' and '-' read as '', and `valueAsNumber` makes the model NaN.
+            const { el, writes } = recorded(numberInput(), '');
+            patchProp(el, 'value', 1, NaN);
+            patchProp(el, 'value', 1, '');
+            patchProp(el, 'value', 1, undefined);
+            expect(writes).toEqual([]);
+        });
+
+        it('type="number": leaves another spelling of the same number alone', () => {
+            const { el, writes } = recorded(numberInput(), '1e1');
+            patchProp(el, 'value', NaN, 10);
+            expect(writes).toEqual([]);
+            patchProp(el, 'value', 10, 11);
+            patchProp(el, 'value', 11, '10');
+            expect(writes).toEqual(['11', '10']);
+        });
+
+        it('type="number": NaN still clears a number', () => {
+            const { el, writes } = recorded(numberInput(), '5');
+            patchProp(el, 'value', 5, NaN);
+            expect(writes).toEqual(['NaN']);
+        });
+
+        it('other elements with a value get every write, as before', () => {
+            for (const tag of ['progress', 'x-field']) {
+                const { el, writes } = recorded(document.createElement(tag), '5');
+                patchProp(el, 'value', '4', '5');
+                expect(writes).toEqual(['5']);
+            }
+        });
+    });
+
     describe('unknown keys — setAttribute fallback', () => {
         it('should use setAttribute for data- attributes', () => {
             const App = component(() => {

@@ -49,6 +49,22 @@ describe('model binding — hydration', () => {
         expect(state.name).toBe('after-hydrate');
     });
 
+    // Hydration drops the server's text node of a textarea, so the value has to
+    // be written even though the element already holds it (#827).
+    it('should keep the value of a server-rendered textarea', async () => {
+        container = createSSRContainer('<textarea>ssr-value</textarea><!--$c:1-->');
+
+        const state = signal({ name: 'ssr-value' });
+        const App = component(() => {
+            return () => <textarea model={() => state.name} />;
+        });
+
+        hydrate(jsx(App, {}), container);
+        await nextTick();
+
+        expect(container.querySelector('textarea')!.value).toBe('ssr-value');
+    });
+
     it('should attach model binding during hydration of component-wrapped input', async () => {
         const InputComponent = component<Define.Model<string>>(({ props }) => {
             return () => (

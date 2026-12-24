@@ -52,6 +52,23 @@ function clearStale(dom: Element, key: string): void {
     if (dom.hasAttribute?.(key)) dom.removeAttribute(key);
 }
 
+/**
+ * Whether a text field already holds `value` (`text` is its string form).
+ *
+ * Writing the same text again is not free of effects: Chromium takes it as a
+ * change by a script and stops checking `minlength` and `maxlength` (#827).
+ * In `type="number"` the field's own text can't be read while it is no number
+ * yet ('1e', '-'): it reads as '' and a model bound to it holds NaN. There, and
+ * for another spelling of the same number ('1e1', '1.0'), a write would replace
+ * what is being typed.
+ */
+function holdsValue(el: HTMLInputElement | HTMLTextAreaElement, value: unknown, text: string): boolean {
+    const held = el.value;
+    if (held === text) return true;
+    if (typeof value !== 'number' || el.type !== 'number') return false;
+    return held === '' ? value !== value : Number(held) === value;
+}
+
 export function patchProp(dom: Element, key: string, prevValue: any, nextValue: any, isSVG?: boolean, appContext?: AppContext | null) {
     // Guard: skip if dom is null (shouldn't happen but protects against edge cases)
     if (!dom) return;
@@ -308,7 +325,12 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
             if (key === 'checked' && tagName === 'input') {
                 (dom as HTMLInputElement).checked = Boolean(newValue);
             } else if (key === 'value') {
-                (dom as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value = String(newValue ?? '');
+                const el = dom as HTMLInputElement | HTMLTextAreaElement;
+                const text = String(newValue ?? '');
+                // `null` is a mount or a hydration, which always write: only
+                // that detaches the value from the element's markup, and
+                // hydration goes on to remove a textarea's server-rendered text.
+                if (oldValue === null || !holdsValue(el, newValue, text)) el.value = text;
             }
         } else if (key in dom) {
             // Skip undefined/null to avoid DOM coercing to 0 for numeric props like maxLength
