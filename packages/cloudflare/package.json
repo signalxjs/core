@@ -1,6 +1,6 @@
 {
     "name": "@sigx/cloudflare",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "description": "Cloudflare Workers deployment adapter for SigX",
     "type": "module",
     "main": "./dist/index.js",
