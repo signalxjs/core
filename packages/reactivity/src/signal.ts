@@ -8,7 +8,6 @@ import { currentSubscriber, batch, startBatch, endBatch, createDep, track, trigg
 import { getDevtoolsHook, registerReactiveProxy, notifySignalUpdated } from './devtools-hook';
 import {
     isReactive,
-    isCollection,
     isIterableCollection,
     shouldNotProxy,
     reactiveToRaw,
@@ -56,13 +55,6 @@ export function trackAnyWrite(target: unknown): void {
     if (target !== null && typeof target === 'object') {
         void (target as Record<symbol, unknown>)[TRACK_ANY_WRITE];
     }
-}
-
-/** Check if a value is a primitive type */
-function isPrimitive(value: unknown): value is Primitive {
-    if (value === null || value === undefined) return true;
-    const type = typeof value;
-    return type === 'string' || type === 'number' || type === 'boolean' || type === 'symbol' || type === 'bigint';
 }
 
 let accessObserver: ((target: any, key: string | symbol) => void) | null = null;
@@ -214,7 +206,9 @@ export function signal<T extends object>(target: T): Signal<T>;
 // Implementation
 export function signal<T>(target: T): PrimitiveSignal<T> | Signal<T & object> {
     // Handle primitive types by wrapping in { value: T }
-    if (isPrimitive(target)) {
+    // Written out, like the collection test below: minifiers put a helper that
+    // is used once into its call, as a function created on every call (#843).
+    if (target === null || (typeof target !== 'object' && typeof target !== 'function')) {
         return markSignal(signal({ value: target })) as unknown as PrimitiveSignal<T>;
     }
 
@@ -239,7 +233,8 @@ export function signal<T>(target: T): PrimitiveSignal<T> | Signal<T & object> {
 
     // Defer depsMap allocation for non-collections (most signals).
     // Collections need the Map upfront for their write method instrumentations.
-    const isCollectionTarget = isCollection(objectTarget);
+    const ctor = objectTarget.constructor as unknown;
+    const isCollectionTarget = ctor === Map || ctor === Set || ctor === WeakMap || ctor === WeakSet;
     let depsMap: Map<string | symbol, Dep> | null = isCollectionTarget ? new Map() : null;
     // Lazy: most signals (primitives wrapped as { value }, flat objects)
     // never read a nested object, so don't pay a WeakMap per signal().
