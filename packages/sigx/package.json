@@ -1,6 +1,6 @@
 {
     "name": "sigx",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "description": "SignalX - Lightweight reactive component framework with signals and TSX support",
     "type": "module",
     "main": "./dist/sigx.js",
@@ -81,8 +81,8 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "typescript": "^7.0.2",
-        "vite": "^8.3.4",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5",
         "esbuild": "^0.28.2"
     },
     "publishConfig": {

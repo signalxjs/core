@@ -60,6 +60,17 @@ describe('__serverFnStub', () => {
         expect((error as Error).message).toBe('teapot');
     });
 
+    it('keeps the name and the keys of a wire error as they are in 1.x (#831)', async () => {
+        // Apps group and serialize errors by these: rfc-1.0 §2.
+        stubFetch(418, { error: { message: 'teapot', status: 418 } });
+        const fn = __serverFnStub('api/tea', 'tea', '/_sigx/fn', 'deadbeef');
+        const error = (await fn().catch((e: unknown) => e)) as Error;
+        expect(error).toBeInstanceOf(Error);
+        expect(error.name).toBe('Error');
+        // No own `name`, and no `code` when the endpoint sent none.
+        expect(Object.keys(error).sort()).toEqual(['__sigxServerFnError', 'data', 'status']);
+    });
+
     it('a 409 version-skew envelope throws the reload hint with code: "version-skew"', async () => {
         stubFetch(409, {
             error: { message: 'version skew', status: 409, code: 'version-skew' }

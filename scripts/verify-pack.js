@@ -275,6 +275,61 @@ function checkLibraryDeclarations() {
     run('npx tsc -p lib-use/tsconfig.json', { cwd: appDir });
 }
 
+/**
+ * A resumable page loads only its loader until the first interaction (#838).
+ * Checked here and not only by `smoke:resume`, because the example resolves the
+ * packages to `packages/*\/dist`: what depends on a `node_modules/` path in a
+ * consumer's build never shows there.
+ */
+function checkResumeEntry() {
+    const dir = join(appDir, 'resume');
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<div id="app"></div><script type="module" src="/src/entry.ts"></script>\n');
+    writeFileSync(join(dir, 'src', 'entry.ts'), "import 'virtual:sigx-resume/entry';\n");
+    writeFileSync(
+        join(dir, 'src', 'Counter.tsx'),
+        [
+            "import { component } from 'sigx';",
+            'export const Counter = component((ctx) => {',
+            '    const count = ctx.signal(0);',
+            '    return () => <button onClick={() => count.value++}>{count.value}</button>;',
+            '});',
+            '',
+        ].join('\n')
+    );
+    writeFileSync(
+        join(dir, 'vite.config.ts'),
+        [
+            "import sigx from '@sigx/vite';",
+            "import { sigxResume } from '@sigx/vite/resume';",
+            "export default { plugins: [sigx(), sigxResume()], build: { manifest: true }, oxc: { jsx: { runtime: 'automatic', importSource: 'sigx' } } };",
+            '',
+        ].join('\n')
+    );
+    run('npx vite build resume', { cwd: appDir });
+
+    const manifest = readJson(join(dir, 'dist', '.vite', 'manifest.json'));
+    const code = (key) => readFileSync(join(dir, 'dist', manifest[key].file), 'utf-8');
+    const loaded = new Set();
+    const load = (key) => {
+        if (loaded.has(key)) return;
+        loaded.add(key);
+        for (const next of manifest[key].imports ?? []) load(next);
+    };
+    load('index.html');
+    const scripts = Object.keys(manifest).filter((key) => manifest[key].file.endsWith('.js'));
+    for (const marker of ['__SIGX_REACTIVITY__', '__SIGX_RUNTIME_CORE__']) {
+        const holders = scripts.filter((key) => code(key).includes(marker));
+        if (holders.length !== 1) {
+            throw new Error(`resume app: ${holders.length} chunks contain "${marker}", expected 1 (${holders.join(', ')})`);
+        }
+        if (loaded.has(holders[0])) {
+            throw new Error(`resume app: the page loads the runtime at start: ${[...loaded].map((key) => manifest[key].file).join(', ')}`);
+        }
+    }
+    console.log(`   ✔ a resumable page starts with ${[...loaded].map((key) => manifest[key].file).join(', ')} only`);
+}
+
 function main() {
     step(`Sandbox: ${sandbox}`);
     mkdirSync(tarballDir, { recursive: true });
@@ -485,6 +540,9 @@ function main() {
         }
     }
     console.log(`   ✔ ${bundles.length} bundle(s) clean and platform side effects retained`);
+
+    step('Build a resumable page and check what it loads at start (#838)');
+    checkResumeEntry();
 
     // -----------------------------------------------------------------------
     // Scratch app #2 (rfc-deploy §3.1/§6): the BUNDLED edge build from real

@@ -65,19 +65,20 @@ export const Counter = component((ctx) => {
         stub('@sigx/resume', {
             'index.js': `export {};\n`,
             'client.js':
-                `export const __qrls = [];\n` +
-                `export function __registerResumeQrl(sym, loader) { __qrls.push(sym); }\n` +
+                `const qrls = (globalThis.__qrls ??= new Map());\n` +
+                `export function __registerResumeQrl(sym, loader) { qrls.set(sym, loader); }\n` +
                 `export function invoke() {}\nexport function wake() {}\n`,
             'loader.js': `export function initResume(events, r, c) { globalThis.__initArgs = { events }; }\n`
         });
         stub('@sigx/server-renderer', {
             'index.js': `export {};\n`,
             'client.js':
-                // Side-effectful like the real registry — a no-op body would
-                // let the minifier DCE the registration AND its dynamic
-                // import, deleting the component chunk from the build.
-                `export const __chunks = [];\n` +
-                `export function registerComponentChunk(name, loader) { __chunks.push(name); }\n`
+                // Keeps the loader, like the real registry: a body that doesn't
+                // use it lets the bundler drop the argument, and with it the
+                // dynamic import and the component chunk's name (Rolldown 1.5).
+                // On globalThis, so that the map can't be dropped as unread.
+                `const chunks = (globalThis.__chunks ??= new Map());\n` +
+                `export function registerComponentChunk(name, loader) { chunks.set(name, loader); }\n`
         });
     }, 60_000);
 

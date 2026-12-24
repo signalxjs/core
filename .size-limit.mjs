@@ -23,7 +23,9 @@ export default [
     // the next release anyway.
     // 20.1 → 20.2 KB with #798: a length check in normalizeChild (sat at
     // 20.10 KB), plus room for the version stamp.
-    limit: '20.2 KB',
+    // 20.2 → 20.3 KB with 1.1.5: only its version stamp (20.20 → 20.22 KB). No
+    // code grew since #828 took the last bytes.
+    limit: '20.3 KB',
     modifyEsbuildConfig: resolveProdDists,
   },
   {

@@ -1,6 +1,6 @@
 {
     "name": "@sigx/resume",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "description": "Resumability for SignalX SSR — QRL event handlers, zero-JS pages, upgrade-on-write hydration",
     "type": "module",
     "main": "./dist/index.js",
@@ -72,9 +72,9 @@
     "devDependencies": {
         "@sigx/ssr-islands": "workspace:^",
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.6.5",
-        "typescript": "^7.0.2",
-        "vite": "^8.3.4",
+        "@types/node": "^26.6.12",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5",
         "sigx": "workspace:^",
         "@sigx/server-renderer": "workspace:^"
     },

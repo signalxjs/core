@@ -1,6 +1,6 @@
 {
     "name": "@sigx/serialize",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "description": "The boundary codec for SignalX — how Date, Map, Set, BigInt and custom types survive every server↔client boundary: the SSR state blob, resume boundary props, the cache seed, and the server-function RPC wire",
     "type": "module",
     "main": "./dist/index.js",
@@ -57,10 +57,10 @@
     },
     "devDependencies": {
         "@sigx/vite": "workspace:^",
-        "@types/node": "^26.6.5",
+        "@types/node": "^26.6.12",
         "esbuild": "^0.28.2",
-        "typescript": "^7.0.2",
-        "vite": "^8.3.4"
+        "typescript": "^7.1.2",
+        "vite": "^8.4.5"
     },
     "publishConfig": {
         "access": "public"
