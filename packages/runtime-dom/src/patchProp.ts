@@ -62,9 +62,11 @@ function clearStale(dom: Element, key: string): void {
  * The mark is set by the listeners that `on*` props and `model` install anyway,
  * before the app's handler runs. A field that only a listener from outside
  * (`addEventListener`) hears is not marked and gets every write.
+ *
+ * Read and written through `any`, like `__sigx_event_handlers`: Velt refuses a
+ * cast of a DOM type to one with an added member.
  */
 const TYPED = '__sigx_typed';
-type TypedElement = EventTarget & { [TYPED]?: boolean };
 
 /**
  * Whether a text field already holds `value` (`text` is its string form).
@@ -192,7 +194,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
 
                 const handler = (e: Event) => {
                     const target = e.target as HTMLInputElement;
-                    (target as TypedElement)[TYPED] = true;
+                    (target as any)[TYPED] = true;
                     let val: any;
 
                     if (target.type === 'checkbox' || target.type === 'radio') {
@@ -262,7 +264,7 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
                 existing.appContext = appContext;
             } else {
                 const invoker = function (e: Event) {
-                    (e.target as TypedElement)[TYPED] = true;
+                    (e.target as any)[TYPED] = true;
                     try {
                         if (e instanceof CustomEvent) {
                             invoker.value(e.detail);
@@ -343,12 +345,12 @@ export function patchProp(dom: Element, key: string, prevValue: any, nextValue: 
             if (key === 'checked') {
                 if (tagName === 'input') (dom as HTMLInputElement).checked = Boolean(newValue);
             } else {
-                const el = dom as (HTMLInputElement | HTMLTextAreaElement) & TypedElement;
-                const typed = el[TYPED];
+                const el = dom as HTMLInputElement | HTMLTextAreaElement;
+                const typed: boolean | undefined = (el as any)[TYPED];
                 // From here on the element holds what this patch leaves in it,
                 // until the next event. Not with NaN: that differs from itself,
                 // so each render patches it again.
-                if (typed && newValue === newValue) el[TYPED] = false;
+                if (typed && newValue === newValue) (el as any)[TYPED] = false;
                 // `null` is a mount or a hydration, which always write: only
                 // that detaches the value from the element's markup, and
                 // hydration goes on to remove a textarea's server-rendered text.

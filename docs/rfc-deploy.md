@@ -617,8 +617,7 @@ Each phase = its own issue → worktree → PR → Copilot review → merge.
   Implementation verifies the flagged Vite 8 environment-API behaviors:
   per-environment `resolve.conditions` replace-vs-merge and the
   `development|production` token, plugin-returned `builder.buildApp`,
-  `emitFile` chunk dedup when the entry also imports the virtual,
-  `manualChunks` inheritance in the bundled environment.
+  `emitFile` chunk dedup when the entry also imports the virtual.
 - **Phase 3 — `@sigx/cloudflare`** (`packages/cloudflare`) + the reference
   app's worker wiring (`entry.cloudflare.ts`, `wrangler.jsonc`,
   `build:cloudflare`) + `deploy-smoke-cloudflare` (Miniflare) and

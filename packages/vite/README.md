@@ -60,8 +60,11 @@ dead UI):
 - **SSR**: sets `ssr.noExternal: ['sigx', /^@sigx\//]` so the whole family
   stays in the SSR module graph instead of splitting between Vite's module
   runner and Node's resolver.
-- **Build**: dedupes the core packages and pins the runtime into one shared
-  `sigx` chunk.
+- **Build**: dedupes the core packages, so a build has one copy of the runtime.
+  Which file it goes to is up to the bundler. To cache it as a file of its own
+  in a single-page app, set `build.rollupOptions.output.manualChunks` yourself;
+  don't do that in an app with islands or resume, where the page would then run
+  the runtime at start.
 
 Your own `optimizeDeps.exclude` / `ssr.noExternal` entries are merged with the
 plugin's, never replaced.

@@ -3,7 +3,7 @@
  *
  * Real-build proof of the deployment build seam (rfc-deploy §3): the
  * virtual:sigx-app artifacts, the emitted sigx-app.js chunk (incl. dedup
- * when the entry also imports the virtual), manualChunks inheritance,
+ * when the entry also imports the virtual),
  * adapter.generate ordering, and the fully-bundled edge output with
  * platform + production condition resolution.
  */
@@ -55,8 +55,7 @@ describe('external build — sigx-app.js artifacts (real vite)', () => {
             `<!doctype html><html><head></head><body><div id="app"><!--ssr-outlet--></div>` +
                 `<script type="module" src="/src/entry-client.ts"></script></body></html>`
         );
-        // The client entry pulls in the stubbed sigx package so the root
-        // manualChunks pin is exercised inside the client environment.
+        // The client entry pulls in the stubbed sigx package.
         writeFileSync(join(root, 'src', 'entry-client.ts'), `import { marker } from 'sigx'; console.log(marker);`);
         // The ssr entry ALSO imports the virtual — the dedup case: the
         // emitted sigx-app.js chunk and the entry must share one module.
@@ -118,10 +117,12 @@ describe('external build — sigx-app.js artifacts (real vite)', () => {
         expect(mod.assetsFor(['index.html'])).toEqual(mod.assets);
         expect(readFileSync(appFile, 'utf-8')).not.toMatch(/^\s*import\b/m);
 
-        // manualChunks inheritance: the client environment still pins the
-        // sigx family into one chunk.
-        const clientAssets = readdirSync(join(root, 'dist/client/assets'));
-        expect(clientAssets.some((f) => /^sigx-.*\.js$/.test(f))).toBe(true);
+        // The sigx family gets no chunk of its own (#838), and one copy only.
+        const clientAssets = readdirSync(join(root, 'dist/client/assets')).filter((f) => f.endsWith('.js'));
+        expect(clientAssets.some((f) => /^sigx-/.test(f))).toBe(false);
+        expect(clientAssets.filter((f) =>
+            readFileSync(join(root, 'dist/client/assets', f), 'utf-8').includes('SIGX_MARKER')
+        )).toHaveLength(1);
 
         // Dedup by construction: the entry's `virtual:sigx-app` import
         // resolves to the emitted sibling file — never a second inlined copy

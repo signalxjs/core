@@ -431,16 +431,14 @@ export function sigxPlugin(options: SigxPluginOptions = {}): Plugin {
                 };
             }
 
-            // In build mode, force the entire sigx runtime into a single shared
-            // chunk and dedupe across the dep graph. Without this, Vite/Rolldown
-            // happily inlines `@sigx/reactivity` into multiple chunks (e.g. once
-            // alongside `sigx` and once alongside `@sigx/runtime-core`). Each
-            // copy ships its own module-scoped `activeEffect`/dep WeakMap, so a
-            // signal created via one copy never triggers effects tracked by the
-            // other — observably, signal mutations from `onMounted`, observers,
-            // `setTimeout`, and event handlers silently fail to re-render after
-            // hydration. Pinning everything to a single `sigx` chunk plus
-            // `resolve.dedupe` keeps reactivity a single module instance.
+            // One copy of the runtime in a build: `@sigx/reactivity` holds the
+            // active effect in module scope, so with two copies a signal of one
+            // never triggers effects of the other. `resolve.dedupe` makes every
+            // import resolve to the same files, and the bundler puts a module in
+            // one chunk only. Don't group the runtime into a chunk of its own
+            // (`manualChunks`): what the page's entry shares with it, such as
+            // Vite's preload helper, ends up in there too, and then a resume or
+            // islands page runs the whole runtime at start (#838).
             if (command === 'build') {
                 return {
                     resolve: {
@@ -457,17 +455,6 @@ export function sigxPlugin(options: SigxPluginOptions = {}): Plugin {
                     ...(ssr
                         ? {}
                         : { ssr: { noExternal: SIGX_SSR_NO_EXTERNAL } }),
-                    build: {
-                        rollupOptions: {
-                            output: {
-                                manualChunks(id: string) {
-                                    if (/[\\/]node_modules[\\/](sigx|@sigx[\\/](?:reactivity|runtime-core|runtime-dom|server-renderer))[\\/]/.test(id)) {
-                                        return 'sigx';
-                                    }
-                                },
-                            },
-                        },
-                    },
                     // SSR mode: one `vite build` builds both environments —
                     // client (with its asset manifest, feeding collectAssets)
                     // and server (the SSR entry, shaped by the adapter:
