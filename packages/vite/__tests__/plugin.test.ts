@@ -152,17 +152,15 @@ describe('config hook — ssr.noExternal', () => {
 });
 
 // ============================================================================
-// Build-mode dedupe (unchanged behavior, pinned)
+// Build-mode dedupe
 // ============================================================================
 
 describe('config hook — build', () => {
-    it('still dedupes the core packages and pins the shared sigx chunk', async () => {
+    it('dedupes the core packages and leaves the chunks to the bundler (#838)', async () => {
         const config = await runConfigHook({}, 'build');
 
         expect(config.resolve.dedupe).toEqual(SIGX_CORE_PACKAGES);
-        const manualChunks = config.build.rollupOptions.output.manualChunks;
-        expect(manualChunks('/x/node_modules/@sigx/reactivity/dist/index.js')).toBe('sigx');
-        expect(manualChunks('/x/node_modules/lodash/index.js')).toBeUndefined();
+        expect(config.build?.rollupOptions?.output).toBeUndefined();
     });
 });
 

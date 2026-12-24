@@ -16,6 +16,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   longer replaced while typing. A model that changes the text still corrects the
   field. This needs a `model` or an `on*` handler such as `onInput` on the field or a
   parent; a field that only `addEventListener` listens to is written as before.
+- **`@sigx/vite`: an app with resume or islands no longer runs the whole runtime
+  when the page opens (#838).** The build put the runtime into a chunk named
+  `sigx`, and a helper that the page's first script needs ended up in there too.
+  In the resume example, the scripts at page load go from 62 to 5 kB (minified).
+  On a page where every island waits, the runtime is still preloaded, but runs
+  only when the first island hydrates.
+  There is no `sigx-*.js` file any more: the bundler decides where the runtime
+  goes. A single-page app gets it in its main script, so browsers load it again
+  after each release of the app. To keep it apart there, set
+  `build.rollupOptions.output.manualChunks`.
 
 ## [1.1.4] — 2026-12-24
 
