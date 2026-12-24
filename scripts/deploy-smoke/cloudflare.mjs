@@ -9,7 +9,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import {
     assert,
     assertDocument,
@@ -58,7 +58,9 @@ function parseJsonc(source) {
 
 async function withWorker(exampleDir, run) {
     const cfg = parseJsonc(readFileSync(join(exampleDir, 'wrangler.jsonc'), 'utf-8'));
-    const mf = new Miniflare({
+    // Miniflare 5 wants a full worker config with a module manifest; its own
+    // converter makes one from the short v4 form.
+    const mf = new Miniflare(convertV4MiniflareOptions({
         // Explicit single-module list: the bundle IS one self-contained file
         // (rfc-deploy §3.1), and Miniflare's automatic import walker rejects
         // variable-specifier dynamic import() expressions that exist as
@@ -76,7 +78,7 @@ async function withWorker(exampleDir, run) {
             routerConfig: { has_user_worker: true },
             assetConfig: { html_handling: cfg.assets.html_handling ?? 'none' }
         }
-    });
+    }));
     try {
         const fetchFn = (path, init) => mf.dispatchFetch('http://localhost' + path, init);
         await run(fetchFn, join(exampleDir, cfg.assets.directory));
