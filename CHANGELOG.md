@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@sigx/runtime-dom`: a bound `value` is no longer written back into an input
+  that already holds it (#827).** Chromium took the write on each keystroke as a
+  change by a script and then ignored `minlength` and `maxlength`: a form with
+  too short a value was sent. In `<input type="number">`, a text that is no
+  number yet (`-`, `1e`) and another spelling of the same number (`1.0`) are no
+  longer replaced while typing. A model that changes the text still corrects the
+  field. This needs a `model` or an `on*` handler such as `onInput` on the field or a
+  parent; a field that only `addEventListener` listens to is written as before.
+
 ## [1.1.4] — 2026-12-24
 
 ### Upgrading
