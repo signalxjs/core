@@ -8,11 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **Creating a signal is as fast on Vite 8.4.6 as on earlier versions (#843).** Its
-  minifier moves a function that is used once into its call, so that a new one is
-  created every time. In a built app, creating a signal took about 20% longer.
-  `signal()` and the code for a `computed` child are now written so that this
-  can't happen there.
+- **Newer minifiers no longer create a function for each signal and each `computed`
+  child (#843).** From Vite 8.4.4 on, the minifier moves a function that is used
+  once into its call, so that it is created again on every call. `signal()` and the
+  code for a `computed` child no longer have such helpers.
 
 ## [1.1.5] — 2026-12-24
 
