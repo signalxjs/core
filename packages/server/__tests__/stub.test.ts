@@ -3,8 +3,8 @@
  *
  * __serverFnStub / __serverOnly — the client half of the wire (rfc-server
  * §4, one identity since rfc-server-v5 §1.3–§1.6, #692): request shape
- * (`{base}/{key}` + the build's `v` tag), envelope unwrapping, branded error
- * re-creation, the 409 `version-skew` reload hint, transport `credentials`,
+ * (`{base}/{key}` + the build's `v` tag), envelope unwrapping, wire errors as
+ * `ServerFnError`, the 409 `version-skew` reload hint, transport `credentials`,
  * and the `flags` bitmask.
  */
 
@@ -15,7 +15,7 @@ import {
     configureServerFn,
     type BoundaryRefreshSeam
 } from '../src/client/index';
-import { isServerFnError } from '../src/errors';
+import { ServerFnError, isServerFnError } from '../src/errors';
 
 function stubFetch(status: number, body: unknown): ReturnType<typeof vi.fn> {
     const mock = vi.fn(async () =>
@@ -50,7 +50,7 @@ describe('__serverFnStub', () => {
         await expect(noop()).resolves.toBeUndefined();
     });
 
-    it('re-creates wire errors with the brand, status, and data', async () => {
+    it('makes a ServerFnError with status and data from a wire error', async () => {
         stubFetch(418, { error: { message: 'teapot', status: 418, data: { hint: 'stout' } } });
         const fn = __serverFnStub('api/tea', 'tea', '/_sigx/fn', 'deadbeef');
         const error = await fn().catch((e: unknown) => e);
@@ -58,6 +58,9 @@ describe('__serverFnStub', () => {
         expect((error as { status: number }).status).toBe(418);
         expect((error as { data: unknown }).data).toEqual({ hint: 'stout' });
         expect((error as Error).message).toBe('teapot');
+        expect(error).toBeInstanceOf(ServerFnError);
+        expect((error as Error).name).toBe('ServerFnError');
+        expect(Object.keys(error as object)).not.toContain('code');
     });
 
     it('a 409 version-skew envelope throws the reload hint with code: "version-skew"', async () => {
