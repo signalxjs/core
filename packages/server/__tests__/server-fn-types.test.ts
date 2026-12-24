@@ -13,6 +13,7 @@
  * 7. `ServerPolicyOp` has no `args`; a policy reads `op.input`.
  * 8. The handler receives exactly `{ input, rq }` — no third positional.
  * 9. `ServerFnErrorShape` is an `Error`, and has `code`.
+ * 10. A subclass of `ServerFnError` may type `code` as it likes.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -178,5 +179,19 @@ describe('serverFn — the single options form (compile-time pins)', () => {
             }
         };
         expect(typeof _pin).toBe('function');
+    });
+
+    it('10. a subclass of ServerFnError may have a code of its own type (#831)', () => {
+        class PaymentError extends ServerFnError {
+            code = 402;
+        }
+        class QuotaError extends ServerFnError {
+            constructor(readonly code: number) {
+                super(429, 'quota');
+            }
+        }
+        const error: ServerFnError = new PaymentError(402, 'unpaid');
+        expect(isServerFnError(error)).toBe(true);
+        expect(new QuotaError(7).code).toBe(7);
     });
 });
