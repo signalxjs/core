@@ -93,38 +93,36 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
     return [];
 }
 
-/**
- * A computed's value as if it stood there itself: a list becomes a Fragment
- * and null a comment, like a plain child (#800). Its own function so that
- * `normalizeChild`, which runs for every child, does not call itself for it.
- */
-function computedChild(value: JSXChild): VNode {
-    return normalizeChild(value);
-}
-
 /** One child of an element with several, as `normalizeChildren` maps each. */
 export function normalizeChild(c: JSXChild): VNode {
-    if (c == null || c === false || c === true) {
+    // A computed's value counts as if it stood there itself: a list becomes a
+    // Fragment and null a comment, like a plain child (#800). A loop, because
+    // this runs for every child: a call to itself is slower, and minifiers turn
+    // a helper used once into a function created on every call (#843).
+    for (;;) {
+        if (c == null || c === false || c === true) {
+            return createCommentVNode();
+        }
+        if (typeof c === 'string' || typeof c === 'number') {
+            return createTextVNode(c);
+        }
+        if (isComputed(c)) {
+            c = c.value as JSXChild;
+            continue;
+        }
+        if (Array.isArray(c)) {
+            // Always a Fragment, regardless of length: the same array child
+            // must keep one vnode shape as it grows or shrinks, or crossing a
+            // length boundary changes the type at its position and the
+            // reconciler remounts every item (#658).
+            return { type: Fragment, props: EMPTY_PROPS, key: null, children: normalizeChildren(c), dom: null, [VNODE]: true } as VNode;
+        }
+        if (typeof c === 'object' && isVNode(c as VNode)) {
+            return c as VNode;
+        }
+        if (__DEV__ && typeof c === 'object') warnNotAChild();
         return createCommentVNode();
     }
-    if (typeof c === 'string' || typeof c === 'number') {
-        return createTextVNode(c);
-    }
-    if (isComputed(c)) {
-        return computedChild(c.value as JSXChild);
-    }
-    if (Array.isArray(c)) {
-        // Always a Fragment, regardless of length: the same array child
-        // must keep one vnode shape as it grows or shrinks, or crossing a
-        // length boundary changes the type at its position and the
-        // reconciler remounts every item (#658).
-        return { type: Fragment, props: EMPTY_PROPS, key: null, children: normalizeChildren(c), dom: null, [VNODE]: true } as VNode;
-    }
-    if (typeof c === 'object' && isVNode(c as VNode)) {
-        return c as VNode;
-    }
-    if (__DEV__ && typeof c === 'object') warnNotAChild();
-    return createCommentVNode();
 }
 
 // isComponent is imported from ./utils/is-component.js
