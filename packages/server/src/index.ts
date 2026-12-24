@@ -242,7 +242,7 @@ export interface ServerFnOptions<S, R> {
 export function serverFn<S = void, R = unknown>(
     options: ServerFnOptions<S, R>
 ): ServerFnCallable<[S] extends [void] ? [] : [S], Awaited<R>> {
-    return createServerFn(options as ServerFnOptions<unknown, unknown>) as ServerFnCallable<
+    return createServerFn(options) as ServerFnCallable<
         [S] extends [void] ? [] : [S],
         Awaited<R>
     >;
@@ -257,7 +257,7 @@ export function serverFn<S = void, R = unknown>(
  * `invoke` on every transport, so the access decision never depends on the
  * transport behaving.
  */
-function createServerFn(options: ServerFnOptions<unknown, unknown>): ServerFnCallable<unknown[], unknown> {
+function createServerFn<S, R>(options: ServerFnOptions<S, R>): ServerFnCallable<unknown[], unknown> {
     const declared = options.authorize;
     const anon = options.allowAnonymous === true;
     // #437: the remaining unvalidated gap — no `input` schema means the
@@ -299,7 +299,7 @@ function createServerFn(options: ServerFnOptions<unknown, unknown>): ServerFnCal
         // trusted resource (rfc-server-v4 §1.3), immediately before the
         // handler. Order pinned by test.
         await runAuthorize(rq, { fn: info, input }, declared, anon);
-        return options.handler({ input, rq });
+        return options.handler({ input: input as S, rq });
     };
 
     // In-process (SSR-time) calls run the same pipeline against a detached
@@ -413,7 +413,9 @@ function createServerFn(options: ServerFnOptions<unknown, unknown>): ServerFnCal
         anon,
         form,
         ...(cache ? { read: Object.freeze({ cacheControl: cacheControlValue(cache) }) } : {}),
-        ...(invalidates ? { invalidates: invalidates.bind(options) } : {})
+        ...(invalidates
+            ? { invalidates: (input: unknown, result: unknown) => invalidates.call(options, input as S, result as Awaited<R>) }
+            : {})
     });
     return Object.assign(wrapper, {
         with: callWith,
@@ -505,14 +507,14 @@ export interface ServerStreamOptions<S, T> {
 export function serverStream<S = void, T = unknown>(
     options: ServerStreamOptions<S, T>
 ): ServerStreamCallable<[S] extends [void] ? [] : [S], T> {
-    return createServerStream(options as ServerStreamOptions<unknown, T>) as ServerStreamCallable<
+    return createServerStream(options) as ServerStreamCallable<
         [S] extends [void] ? [] : [S],
         T
     >;
 }
 
 /** `serverStream`'s body — same ownership contract as `createServerFn`. */
-function createServerStream<T>(options: ServerStreamOptions<unknown, T>): ServerStreamCallable<unknown[], T> {
+function createServerStream<S, T>(options: ServerStreamOptions<S, T>): ServerStreamCallable<unknown[], T> {
     const policies = options.authorize;
     const anon = options.allowAnonymous === true;
     const input = options.input;
@@ -547,7 +549,7 @@ function createServerStream<T>(options: ServerStreamOptions<unknown, T>): Server
             value = result.value;
         }
         await runAuthorize(rq, { fn: info, input: value }, policies, anon);
-        return options.handler({ input: value, rq });
+        return options.handler({ input: value as S, rq });
     };
     /**
      * The in-process body, as an async generator so `callWith` can keep
