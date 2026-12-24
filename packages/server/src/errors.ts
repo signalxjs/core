@@ -13,6 +13,12 @@ export class ServerFnError extends Error {
     readonly __sigxServerFnError = true;
     readonly status: number;
     readonly data?: unknown;
+    /**
+     * Set by the client stub when the endpoint sent one: `'version-skew'`
+     * means that the page is from another build than the server. `declare`, so
+     * that an error without a code has no such key.
+     */
+    declare code?: string;
 
     constructor(status: number, message: string, data?: unknown) {
         super(message);
@@ -34,10 +40,7 @@ export interface ServerFnErrorShape {
     stack?: string;
     cause?: unknown;
     status: number;
-    /**
-     * Set by the client stub when the endpoint sent one: `'version-skew'`
-     * means that the page is from another build than the server.
-     */
+    /** Only set in the client, see `ServerFnError`. */
     code?: string;
     data?: unknown;
 }

@@ -25,7 +25,7 @@ import { encodeWire, reviveWire } from '../wire-codec';
 // Ditto: the §4/§4.1 URL grammar (path + read query), shared with the
 // `/server` entry (#355).
 import { encodeFnPath, encodeReadQuery } from '../fn-url';
-import { ServerFnError, type ServerFnErrorShape } from '../errors';
+import { ServerFnError } from '../errors';
 
 /**
  * Reviver DROPS an own `__proto__` key from the parsed value (rfc-server §4)
@@ -192,8 +192,8 @@ async function send(
 /** Make a `ServerFnError` from a wire error. `data` is revived like any
  *  payload, since it may carry rich types too; `code` (only set when the
  *  endpoint sent one) is what an app branches on. */
-function wireFail(status: number, wire: WireError | undefined, message: string): ServerFnErrorShape {
-    const error: ServerFnErrorShape = new ServerFnError(
+function wireFail(status: number, wire: WireError | undefined, message: string): ServerFnError {
+    const error = new ServerFnError(
         wire?.status ?? status,
         wire?.message ?? message,
         wire && 'data' in wire ? reviveWire(wire.data) : undefined
