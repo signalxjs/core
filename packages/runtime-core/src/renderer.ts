@@ -5,7 +5,7 @@ import { ComponentSetupContext, setCurrentInstance, getCurrentInstance, MountCon
 import { createPropsAccessor } from './utils/props-accessor.js';
 import { createSlots, type InternalSlotsObject } from './utils/slots.js';
 import { normalizeSubTree } from './utils/normalize.js';
-import { VNODE } from './vnode-brand.js';
+import { isVNode, VNODE, warnNotAChild } from './vnode-brand.js';
 import { applyContextExtensions } from './plugins.js';
 import { isComponent } from './utils/is-component.js';
 import { createEmit, splitComponentProps } from './utils/component-props.js';
@@ -267,8 +267,10 @@ export function createRenderer<HostNode = any, HostElement = any>(
                     dom: null,
                     [VNODE]: true
                 } as VNode;
-            } else {
+            } else if (typeof element === 'object' && isVNode(element as VNode)) {
                 vnode = element as VNode;
+            } else if (__DEV__) {
+                warnNotAChild();
             }
         }
 

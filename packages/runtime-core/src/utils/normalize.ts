@@ -6,7 +6,7 @@
 import { isComputed } from '@sigx/reactivity';
 import { VNode, Fragment, Text, JSXElement, normalizeChildren } from '../jsx-runtime.js';
 import type { JSXChildren } from '../jsx-runtime.js';
-import { VNODE } from '../vnode-brand.js';
+import { isVNode, VNODE, warnNotAChild } from '../vnode-brand.js';
 
 /**
  * Normalize render result to a VNode (wrapping arrays in Fragment).
@@ -33,6 +33,9 @@ import { VNODE } from '../vnode-brand.js';
  * 
  * // VNodes pass through
  * normalizeSubTree(<div/>)   // → same VNode
+ *
+ * // Any other object renders nothing
+ * normalizeSubTree({})       // → empty Text node
  * ```
  */
 export function normalizeSubTree(result: JSXElement | JSXElement[] | null | undefined | boolean | (() => any)): VNode {
@@ -81,5 +84,8 @@ export function normalizeSubTree(result: JSXElement | JSXElement[] | null | unde
         } as VNode;
     }
 
-    return result as VNode;
+    if (typeof result === 'object' && isVNode(result as VNode)) return result as VNode;
+
+    if (__DEV__ && typeof result === 'object') warnNotAChild();
+    return normalizeSubTree(null);
 }

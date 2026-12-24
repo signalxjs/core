@@ -22,6 +22,7 @@ import {
     ssrComponentMarkers,
     nextTick,
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 function wait(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
@@ -67,7 +68,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
         expect(container.querySelectorAll('.empty').length).toBe(1);
         expect(container.querySelectorAll('table.scenarios').length).toBe(0);
 
-        const vnode = { type: ScenarioList, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: ScenarioList, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -92,7 +93,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
         const emptyState = '<div class="empty"><span class="empty-text">No data</span></div>';
         container = createSSRContainer(ssrComponentMarkers(1, emptyState));
 
-        const vnode = { type: ScenarioList, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: ScenarioList, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -129,7 +130,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
         const emptyState = '<div class="empty"><span class="empty-text">No scenarios yet</span></div>';
         container = createSSRContainer(ssrComponentMarkers(1, emptyState));
 
-        const vnode = { type: Scenarios, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Scenarios, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -159,7 +160,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
         container = createSSRContainer(ssrHtml);
         const originalCard = container.querySelector('.card');
 
-        const vnode = { type: Card, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Card, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
 
@@ -184,7 +185,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
             '<div class="ssr-widget">old</div><aside class="unrelated">keep me</aside>'
         );
 
-        const vnode = { type: Widget, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Widget, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
         await wait(10);
@@ -216,7 +217,7 @@ describe('hydration structural-mismatch cleanup (#115)', () => {
 
         expect(container.querySelectorAll('.empty').length).toBe(1);
 
-        const vnode = { type: Outer, props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: Outer, props: {}, key: null, children: [], dom: null });
         hydrate(vnode, container);
         await nextTick();
         await wait(10);

@@ -19,6 +19,7 @@ import {
     nextTick,
     waitForIdle
 } from './test-utils';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 describe('hydration strategies', () => {
     let container: HTMLDivElement;
@@ -49,13 +50,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="loaded">yes</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: LoadComponent,
                 props: { 'client:load': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             
@@ -76,13 +77,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="hydrated">yes</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: IdleComponent,
                 props: { 'client:idle': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
 
@@ -105,13 +106,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="value">idle</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: FallbackComponent,
                 props: { 'client:idle': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
 
@@ -162,13 +163,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="visible">Visible</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: VisibleComponent,
                 props: { 'client:visible': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -189,13 +190,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="vis2">Content</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: VisibleComponent2,
                 props: { 'client:visible': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -218,13 +219,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span>Observed</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: VisibleComponent3,
                 props: { 'client:visible': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -251,13 +252,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span>Not yet</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: VisibleComponent4,
                 props: { 'client:visible': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -280,13 +281,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span>RootMargin</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: VisibleComponent5,
                 props: { 'client:visible': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -331,13 +332,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span class="media">Mobile</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: MediaComponent,
                 props: { 'client:media': '(max-width: 768px)' },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -357,13 +358,13 @@ describe('hydration strategies', () => {
             const ssrHtml = ssrComponentMarkers(1, '<span>Waiting</span>');
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: WaitingComponent,
                 props: { 'client:media': '(max-width: 768px)' },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(100);
@@ -395,13 +396,13 @@ describe('hydration strategies', () => {
             const ssrHtml = `<div data-boundary="1" style="display:contents;"></div><!--$c:1-->`;
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: ClientOnlyComponent,
                 props: { 'client:only': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -417,13 +418,13 @@ describe('hydration strategies', () => {
             const ssrHtml = `<div data-boundary="1" style="display:contents;"></div><!--$c:1-->`;
             container = createSSRContainer(ssrHtml);
 
-            const vnode = {
+            const vnode = markVNode({
                 type: ClientOnlyContent,
                 props: { 'client:only': true },
                 key: null,
                 children: [],
                 dom: null
-            };
+            });
 
             hydrate(vnode, container);
             await vi.advanceTimersByTimeAsync(0);
@@ -567,13 +568,13 @@ describe('strategy priority', () => {
         const ssrHtml = ssrComponentMarkers(1, '<span>Multi</span>');
         container = createSSRContainer(ssrHtml);
 
-        const vnode = {
+        const vnode = markVNode({
             type: MultiStrategyComponent,
             props: { 'client:load': true, 'client:idle': true },
             key: null,
             children: [],
             dom: null
-        };
+        });
 
         hydrate(vnode, container);
         await new Promise(r => setTimeout(r, 0));

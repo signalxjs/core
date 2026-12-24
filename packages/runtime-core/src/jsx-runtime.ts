@@ -6,7 +6,7 @@ import { getModelProcessors } from './platform.js';
 import { getModelModifier, wrapModelWriteBack } from './model-modifiers.js';
 import { isComponent } from './utils/is-component.js';
 import { normalizeKey } from './utils/normalize-key.js';
-import { VNODE } from './vnode-brand.js';
+import { isVNode, VNODE, warnNotAChild } from './vnode-brand.js';
 
 // Re-export platform types and functions
 export { setPlatformModelProcessor, getPlatformModelProcessor, registerModelProcessor } from './platform.js';
@@ -78,10 +78,6 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
         return [createTextVNode(children)];
     }
 
-    if ((children as VNode).type) {
-        return [children as VNode];
-    }
-
     if (Array.isArray(children)) {
         // Use map (not flatMap) to preserve sibling positions.
         // Falsy items become Comment placeholders so positional diffing
@@ -89,6 +85,11 @@ export function normalizeChildren(children: JSXChildren): VNode[] {
         return children.map(normalizeChild);
     }
 
+    if (typeof children === 'object' && isVNode(children as VNode)) {
+        return [children as VNode];
+    }
+
+    if (__DEV__ && typeof children === 'object') warnNotAChild();
     return [];
 }
 
@@ -119,9 +120,10 @@ export function normalizeChild(c: JSXChild): VNode {
         // reconciler remounts every item (#658).
         return { type: Fragment, props: EMPTY_PROPS, key: null, children: normalizeChildren(c), dom: null, [VNODE]: true } as VNode;
     }
-    if ((c as VNode).type) {
+    if (typeof c === 'object' && isVNode(c as VNode)) {
         return c as VNode;
     }
+    if (__DEV__ && typeof c === 'object') warnNotAChild();
     return createCommentVNode();
 }
 

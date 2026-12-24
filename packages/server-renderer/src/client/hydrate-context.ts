@@ -14,7 +14,7 @@ import {
     VNode,
     Text,
 } from 'sigx';
-import { registerContextExtension, markVNode } from 'sigx/internals';
+import { registerContextExtension, markVNode, isVNode, warnNotAChild } from 'sigx/internals';
 
 // Re-export the eager plugin registry / app-context surface: this module is
 // where these names historically lived, and the hydration-side modules
@@ -78,7 +78,10 @@ export function normalizeElement(element: any): VNode | null {
         } as VNode);
     }
 
-    return element as VNode;
+    if (isVNode(element)) return element as VNode;
+
+    if (__DEV__) warnNotAChild();
+    return null;
 }
 
 // ============= Context Extension Registration =============

@@ -17,6 +17,7 @@ import {
     normalizeElement
 } from '../src/client/hydrate-context';
 import type { SSRPlugin } from '../src/plugin';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 beforeEach(() => {
     clearClientPlugins();
@@ -79,7 +80,7 @@ describe('normalizeElement', () => {
     });
 
     it('passes through a VNode unchanged', () => {
-        const vnode = { type: 'div', props: {}, key: null, children: [], dom: null };
+        const vnode = markVNode({ type: 'div', props: {}, key: null, children: [], dom: null });
         expect(normalizeElement(vnode)).toBe(vnode);
     });
 });

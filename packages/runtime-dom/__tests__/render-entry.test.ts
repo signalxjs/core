@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from '../src/render';
 import { component } from '@sigx/runtime-core';
+import { markVNode } from '@sigx/runtime-core/internals';
 
 const containers: HTMLElement[] = [];
 
@@ -20,14 +21,14 @@ afterEach(() => {
 });
 
 const Hello = component(() => () => {
-    return {
+    return markVNode({
         type: 'div',
         props: { class: 'hello' },
         key: null,
         children: [],
         dom: null,
         text: 'hi'
-    } as any;
+    }) as any;
 }, { name: 'Hello' });
 
 describe('render() — DOM entry point', () => {
