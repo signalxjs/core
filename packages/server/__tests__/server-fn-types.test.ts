@@ -12,12 +12,16 @@
  * 6. A stream with `input` yields a `(input) => AsyncIterable<T>` callable.
  * 7. `ServerPolicyOp` has no `args`; a policy reads `op.input`.
  * 8. The handler receives exactly `{ input, rq }` — no third positional.
+ * 9. `ServerFnErrorShape` is an `Error`, and has `code`.
  */
 import { describe, it, expect } from 'vitest';
 import {
     serverFn,
     serverStream,
+    isServerFnError,
+    ServerFnError,
     type ServerFnContext,
+    type ServerFnErrorShape,
     type ServerFnHandlerArgs,
     type ServerPolicyOp,
     type StandardSchemaV1
@@ -158,6 +162,20 @@ describe('serverFn — the single options form (compile-time pins)', () => {
                     return 1;
                 }
             });
+        };
+        expect(typeof _pin).toBe('function');
+    });
+
+    it('9. ServerFnErrorShape is assignable to Error and has an optional code (#831)', () => {
+        const _pin = (shape: ServerFnErrorShape, caught: Error): void => {
+            const error: Error = shape;
+            void error;
+            const made: ServerFnErrorShape = new ServerFnError(400, 'x');
+            void made;
+            if (isServerFnError(caught)) {
+                assertType<Equal<typeof caught, ServerFnErrorShape>>();
+                assertType<Equal<typeof caught.code, string | undefined>>();
+            }
         };
         expect(typeof _pin).toBe('function');
     });

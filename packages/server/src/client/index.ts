@@ -12,8 +12,8 @@
  * `{status} {"error": {message, status, code?, data?}}`. A cache-marked read
  * is `GET {base}/{key}?a0=…&v=<version>`. The version is the build's tag
  * for the function: a 409 `code: 'version-skew'` means this page is a stale
- * build. Errors are re-created with the `__sigxServerFnError` brand so
- * `isServerFnError` matches them.
+ * build. A wire error becomes a `ServerFnError`, so `isServerFnError` matches
+ * it.
  */
 
 // Type-only — erased at build, so the entry stays dependency-free.
@@ -25,6 +25,7 @@ import { encodeWire, reviveWire } from '../wire-codec';
 // Ditto: the §4/§4.1 URL grammar (path + read query), shared with the
 // `/server` entry (#355).
 import { encodeFnPath, encodeReadQuery } from '../fn-url';
+import { ServerFnError, type ServerFnErrorShape } from '../errors';
 
 /**
  * Reviver DROPS an own `__proto__` key from the parsed value (rfc-server §4)
@@ -188,16 +189,17 @@ async function send(
     return config?.fetch ? config.fetch(url, init) : fetch(url, init);
 }
 
-/** Re-create a wire error with the `__sigxServerFnError` brand. `data` is
- *  revived like any payload — a `ServerFnError` may carry rich types too;
- *  `code` (when the endpoint sent one) is what an app branches on. */
-function wireFail(status: number, wire: WireError | undefined, message: string): Error {
-    return Object.assign(new Error(wire?.message ?? message), {
-        __sigxServerFnError: true,
-        status: wire?.status ?? status,
-        ...(typeof wire?.code === 'string' ? { code: wire.code } : {}),
-        data: wire && 'data' in wire ? reviveWire(wire.data) : undefined
-    });
+/** Make a `ServerFnError` from a wire error. `data` is revived like any
+ *  payload, since it may carry rich types too; `code` (only set when the
+ *  endpoint sent one) is what an app branches on. */
+function wireFail(status: number, wire: WireError | undefined, message: string): ServerFnErrorShape {
+    const error: ServerFnErrorShape = new ServerFnError(
+        wire?.status ?? status,
+        wire?.message ?? message,
+        wire && 'data' in wire ? reviveWire(wire.data) : undefined
+    );
+    if (typeof wire?.code === 'string') error.code = wire.code;
+    return error;
 }
 
 /** True for the endpoint's 409 `version-skew` (rfc-server-v5 §3.2). */

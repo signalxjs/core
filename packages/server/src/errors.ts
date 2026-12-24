@@ -6,8 +6,8 @@
  *
  * Identified by BRAND, never `instanceof`: in dev the Vite module runner and
  * Node can hold two copies of this module (the module-graph split documented
- * in `packages/vite/src/ssr.ts`), and the client stub re-creates errors from
- * the wire without this class.
+ * in `packages/vite/src/ssr.ts`), and `instanceof` fails across them. The
+ * client stub makes an instance of this class too, from the wire.
  */
 export class ServerFnError extends Error {
     readonly __sigxServerFnError = true;
@@ -22,15 +22,29 @@ export class ServerFnError extends Error {
     }
 }
 
-/** The shape a branded server-function error is guaranteed to carry. */
-export interface ServerFnErrorShape extends Error {
+/**
+ * The shape a branded server-function error is guaranteed to carry.
+ *
+ * Assignable to `Error`. Its members are spelled out, because Velt can't take
+ * an interface that extends a built-in class.
+ */
+export interface ServerFnErrorShape {
+    name: string;
+    message: string;
+    stack?: string;
+    cause?: unknown;
     status: number;
+    /**
+     * Set by the client stub when the endpoint sent one: `'version-skew'`
+     * means that the page is from another build than the server.
+     */
+    code?: string;
     data?: unknown;
 }
 
 /**
- * Brand check for server-function errors — matches both `ServerFnError`
- * instances and the errors the client stub re-creates from the wire.
+ * Brand check for server-function errors: those thrown on the server and
+ * those the client stub makes from the wire.
  */
 export function isServerFnError(error: unknown): error is ServerFnErrorShape {
     return (
