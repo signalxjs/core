@@ -12,12 +12,17 @@
  * 6. A stream with `input` yields a `(input) => AsyncIterable<T>` callable.
  * 7. `ServerPolicyOp` has no `args`; a policy reads `op.input`.
  * 8. The handler receives exactly `{ input, rq }` — no third positional.
+ * 9. `ServerFnErrorShape` is an `Error`, and has `code`.
+ * 10. A subclass of `ServerFnError` may type `code` as it likes.
  */
 import { describe, it, expect } from 'vitest';
 import {
     serverFn,
     serverStream,
+    isServerFnError,
+    ServerFnError,
     type ServerFnContext,
+    type ServerFnErrorShape,
     type ServerFnHandlerArgs,
     type ServerPolicyOp,
     type StandardSchemaV1
@@ -160,5 +165,33 @@ describe('serverFn — the single options form (compile-time pins)', () => {
             });
         };
         expect(typeof _pin).toBe('function');
+    });
+
+    it('9. ServerFnErrorShape is assignable to Error and has an optional code (#831)', () => {
+        const _pin = (shape: ServerFnErrorShape, caught: Error): void => {
+            const error: Error = shape;
+            void error;
+            const made: ServerFnErrorShape = new ServerFnError(400, 'x');
+            void made;
+            if (isServerFnError(caught)) {
+                assertType<Equal<typeof caught, ServerFnErrorShape>>();
+                assertType<Equal<typeof caught.code, string | undefined>>();
+            }
+        };
+        expect(typeof _pin).toBe('function');
+    });
+
+    it('10. a subclass of ServerFnError may have a code of its own type (#831)', () => {
+        class PaymentError extends ServerFnError {
+            code = 402;
+        }
+        class QuotaError extends ServerFnError {
+            constructor(readonly code: number) {
+                super(429, 'quota');
+            }
+        }
+        const error: ServerFnError = new PaymentError(402, 'unpaid');
+        expect(isServerFnError(error)).toBe(true);
+        expect(new QuotaError(7).code).toBe(7);
     });
 });

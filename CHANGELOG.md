@@ -8,6 +8,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Creating a signal is as fast on Vite 8.4.6 as on earlier versions (#843).** Its
+  minifier moves a function that is used once into its call, so that a new one is
+  created every time. In a built app, creating a signal took about 20% longer.
+  `signal()` and the code for a `computed` child are now written so that this
+  can't happen there.
+
+## [1.1.5] — 2026-12-24
+
+### Upgrading
+
+- A build no longer has a `sigx-*.js` file (#838): the bundler decides where the
+  runtime goes. A single-page app gets it in its main script, so browsers load it
+  again after each release of the app. To keep it apart there, set
+  `build.rollupOptions.output.manualChunks` in your Vite config. Don't do that in
+  an app with resume or islands: the page would run the whole runtime at start
+  again.
+- Only for TypeScript code that adds members to the global `Error` interface:
+  `ServerFnErrorShape` no longer extends `Error`, so they aren't on it (#831). It
+  is still assignable to `Error`.
+
+### Fixed
+
 - **`@sigx/runtime-dom`: a bound `value` is no longer written back into an input
   that already holds it (#827).** Chromium took the write on each keystroke as a
   change by a script and then ignored `minlength` and `maxlength`: a form with
@@ -19,13 +41,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`@sigx/vite`: an app with resume or islands no longer runs the whole runtime
   when the page opens (#838).** The build put the runtime into a chunk named
   `sigx`, and a helper that the page's first script needs ended up in there too.
-  In the resume example, the scripts at page load go from 62 to 5 kB (minified).
-  On a page where every island waits, the runtime is still preloaded, but runs
-  only when the first island hydrates.
-  There is no `sigx-*.js` file any more: the bundler decides where the runtime
-  goes. A single-page app gets it in its main script, so browsers load it again
-  after each release of the app. To keep it apart there, set
-  `build.rollupOptions.output.manualChunks`.
+  In the resume example, the scripts that run at page load go from 61 to 4 kB
+  (minified). On a page where every island waits, the runtime is still preloaded,
+  but runs only when the first island hydrates.
+
+### Changed
+
+- **`@sigx/server`: after `isServerFnError(error)`, TypeScript knows `error.code`
+  (#831),** such as `'version-skew'`. It was there at runtime already.
 
 ## [1.1.4] — 2026-12-24
 
@@ -2386,7 +2409,8 @@ Initial public release of the SignalX (`sigx`) ecosystem on npm. Six packages pu
 - Node `^20.19.0 || >=22.12.0`
 - `@sigx/vite` peer-depends on `vite >=8.0.0`
 
-[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.4...HEAD
+[Unreleased]: https://github.com/signalxjs/core/compare/v1.1.5...HEAD
+[1.1.5]: https://github.com/signalxjs/core/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/signalxjs/core/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/signalxjs/core/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/signalxjs/core/compare/v1.1.1...v1.1.2

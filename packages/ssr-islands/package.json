@@ -1,6 +1,6 @@
 {
     "name": "@sigx/ssr-islands",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "description": "Islands architecture for SignalX SSR — selective hydration via client:* directives",
     "type": "module",
     "main": "./dist/index.js",
