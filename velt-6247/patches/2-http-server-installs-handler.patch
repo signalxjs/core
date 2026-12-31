@@ -1,0 +1,123 @@
+diff --git a/packages/http-server/src/accept.velt b/packages/http-server/src/accept.velt
+index 46b030e2bf..1dab743999 100644
+--- a/packages/http-server/src/accept.velt
++++ b/packages/http-server/src/accept.velt
+@@ -3,9 +3,9 @@
+ // one such loop on each of several workers (`acceptEach`).
+ 
+ import { IoError } from "velt/io";
+-import { listen, TcpListener } from "velt/net";
++import { listen, TcpListener, TcpStream } from "velt/net";
+ import { Backoff } from "velt/sync";
+-import { AbortController, AbortSignal, TaskScope, taskScope } from "velt/task";
++import { AbortController, AbortSignal, Installed, TaskScope, taskScope } from "velt/task";
+ import { drained } from "velt/dev";
+ import { delay } from "velt/time";
+ import { H2Options, Http2 } from "./h2/options";
+@@ -32,7 +32,7 @@ export async function acceptEach<H extends Http2>(
+   listener: TcpListener,
+   later: string,
+   own: shared<Mutex<OwnListeners>>,
+-  handler: (req: HttpRequest, res: HttpResponse) => Promise<void>,
++  handler: Installed<(req: HttpRequest, res: HttpResponse) => Promise<void>>,
+   maxHead: i64,
+   maxBody: i64,
+   idle: i64,
+@@ -209,7 +209,7 @@ export async function acceptOn<H extends Http2>(
+   listener: TcpListener,
+   worker: i64,
+   workers: i64,
+-  handler: (req: HttpRequest, res: HttpResponse) => Promise<void>,
++  handler: Installed<(req: HttpRequest, res: HttpResponse) => Promise<void>>,
+   maxHead: i64,
+   maxBody: i64,
+   idle: i64,
+@@ -249,39 +249,17 @@ export async function acceptOn<H extends Http2>(
+           // A task from the call; the scope waits for its handle: nothing else awaits it.
+           const served =
+             limit == null
+-              ? spawn(
+-                connection(
+-                  conn,
+-                  handler,
+-                  maxHead,
+-                  maxBody,
+-                  idle,
+-                  limits,
+-                  stopped,
+-                  h2,
+-                  http2,
+-                  secure,
+-                ),
+-                { worker: to },
++              ? handler.spawnWith(
++                to,
++                conn,
++                (h: (req: HttpRequest, res: HttpResponse) => Promise<void>, c: TcpStream) =>
++                  connection(c, h, maxHead, maxBody, idle, limits, stopped, h2, http2, secure),
+               )
+-              : spawn(
+-                counted(
+-                  connection(
+-                    conn,
+-                    handler,
+-                    maxHead,
+-                    maxBody,
+-                    idle,
+-                    limits,
+-                    stopped,
+-                    h2,
+-                    http2,
+-                    secure,
+-                  ),
+-                  conn,
+-                  limit,
+-                ),
+-                { worker: to },
++              : handler.spawnWith(
++                to,
++                conn,
++                (h: (req: HttpRequest, res: HttpResponse) => Promise<void>, c: TcpStream) =>
++                  counted(connection(c, h, maxHead, maxBody, idle, limits, stopped, h2, http2, secure), c, limit),
+               );
+           next = next + 1 == workers ? 0 : next + 1;
+           const task = scope.spawn(served);
+diff --git a/packages/http-server/src/serve.velt b/packages/http-server/src/serve.velt
+index 85c99dab88..f12c8122af 100644
+--- a/packages/http-server/src/serve.velt
++++ b/packages/http-server/src/serve.velt
+@@ -5,7 +5,7 @@
+ import { variant } from "velt/compiler";
+ import { lookupOne } from "velt/net/dns";
+ import { listen, listenTls, reusePortSpreads, spreadsConnections, TcpListener } from "velt/net";
+-import { AbortController, AbortSignal, workerCount } from "velt/task";
++import { AbortController, AbortSignal, installOnWorkers, workerCount } from "velt/task";
+ import { joinStop } from "velt/dev";
+ import { SocketWatch } from "./websocket/watch";
+ import { ConnectionLimit } from "./connection_limit";
+@@ -280,6 +280,7 @@ async function serveOn<H extends Http2>(
+   // handlers that touch it take the module lock for each poll): each accepts the connections it
+   // serves on a listener of its own (`acceptEach`, or on the one with `VELT_SERVE_ACCEPT=shared`),
+   // or else, and with one worker, one task hands them out in turn (`acceptOn`).
++  const installed = installOnWorkers(handler);
+   let done: Promise<void>;
+   const workers = listener.workers() as i64;
+   // The other workers' listeners (`later`), which `close()` closes with the first.
+@@ -290,7 +291,7 @@ async function serveOn<H extends Http2>(
+         listener,
+         later,
+         own,
+-        handler,
++        installed,
+         maxHead,
+         maxBody,
+         idle,
+@@ -309,7 +310,7 @@ async function serveOn<H extends Http2>(
+         listener,
+         -1,
+         workers,
+-        handler,
++        installed,
+         maxHead,
+         maxBody,
+         idle,

@@ -1,0 +1,35 @@
+diff --git a/examples/apps/sigx-fullstack/server/main.velt b/examples/apps/sigx-fullstack/server/main.velt
+index 0241350f1c..d41774097c 100644
+--- a/examples/apps/sigx-fullstack/server/main.velt
++++ b/examples/apps/sigx-fullstack/server/main.velt
+@@ -5,6 +5,7 @@
+ // Env: PORT (default 3000), HOST (default 127.0.0.1), CLIENT_DIR (default dist/client).
+ import { readFile } from "velt/fs";
+ import { resolveUnder, serve, serveFile } from "velt/net/http/server";
++import { currentWorker, installOnWorkers } from "velt/task";
+ import { createHandler } from "../src/server/app";
+ 
+ const IMMUTABLE: [string, string][] = [["cache-control", "public, max-age=31536000, immutable"]];
+@@ -12,7 +13,7 @@ const IMMUTABLE: [string, string][] = [["cache-control", "public, max-age=315360
+ async function main() {
+   const clientDir = process.env.CLIENT_DIR ?? "dist/client";
+   const template = await readFile(`${clientDir}/index.html`);
+-  const handle = createHandler(template);
++  const handle = installOnWorkers(createHandler(template));
+   const port = parseInt(process.env.PORT ?? "3000", 10);
+   const host = process.env.HOST ?? "127.0.0.1";
+   const server = await serve({ port, host }, async (req: Request): Promise<Response> => {
+@@ -25,7 +26,12 @@ async function main() {
+       }
+       return new Response("not found", { status: 404 });
+     }
+-    return await handle(req);
++    // Each worker renders with its own copy of the libraries' module state.
++    return await handle.spawnWith(
++      currentWorker(),
++      req,
++      (h: (request: Request) => Promise<Response>, r: Request): Promise<Response> => h(r),
++    );
+   });
+   console.log(`listening on http://${host}:${server.port}`);
+ }
