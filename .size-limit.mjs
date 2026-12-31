@@ -191,7 +191,9 @@ export default [
     // missing-element recovery), so a mismatch cannot leave untracked
     // duplicates, skipped where a prop wrote the element's content; sat at
     // 5.86 KB after inlining the sweep.
-    limit: '5.9 KB',
+    // 5.9 → 6 KB with #855: main was 1 byte under the limit, and the same source
+    // compresses 12 bytes larger with vite 8.4.6's bundler. No code was added.
+    limit: '6 KB',
     ignore: ['sigx', 'sigx/*', '@sigx/*'],
   },
   {
