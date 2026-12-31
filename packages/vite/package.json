@@ -72,7 +72,7 @@
         "@types/node": "^26.6.12",
         "sigx": "workspace:^",
         "typescript": "^7.1.2",
-        "vite": "^8.4.5",
+        "vite": "^8.4.6",
         "@sigx/server-renderer": "workspace:^",
         "@sigx/server": "workspace:^",
         "@sigx/ssr-islands": "workspace:^",
